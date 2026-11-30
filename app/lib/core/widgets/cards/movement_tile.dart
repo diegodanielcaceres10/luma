@@ -12,25 +12,31 @@ class MovementLeading extends StatelessWidget {
   final String? _semanticLabel;
   final bool _hollow;
 
-  const MovementLeading.transfer({super.key})
+  /// Side of the square; the icon, dot and corners scale with it.
+  final double size;
+
+  const MovementLeading.transfer({super.key, this.size = 40})
       : _icon = Icons.swap_horiz_rounded,
         _color = AppColors.authTransfer,
         _semanticLabel = 'Transferencia',
         _hollow = false;
 
-  const MovementLeading.servicePayment({super.key})
+  const MovementLeading.servicePayment({super.key, this.size = 40})
       : _icon = Icons.request_page_outlined,
         _color = AppColors.authInvoice,
         _semanticLabel = 'Pago de servicio',
         _hollow = false;
 
-  const MovementLeading.category({super.key, required Color color})
-      : _icon = null,
+  const MovementLeading.category({
+    super.key,
+    required Color color,
+    this.size = 40,
+  })  : _icon = null,
         _color = color,
         _semanticLabel = null,
         _hollow = false;
 
-  const MovementLeading.uncategorized({super.key})
+  const MovementLeading.uncategorized({super.key, this.size = 40})
       : _icon = null,
         _color = AppColors.authTextSecondary,
         _semanticLabel = 'Sin categoría',
@@ -41,11 +47,11 @@ class MovementLeading extends StatelessWidget {
     final icon = _icon;
 
     return Container(
-      width: 40,
-      height: 40,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: _color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(size * 0.3),
         border: Border.all(color: _color.withValues(alpha: 0.25), width: 1),
       ),
       child: Center(
@@ -53,14 +59,14 @@ class MovementLeading extends StatelessWidget {
             ? Icon(
                 icon,
                 color: _color,
-                size: 20,
+                size: size / 2,
                 semanticLabel: _semanticLabel,
               )
             : Semantics(
                 label: _semanticLabel,
                 child: Container(
-                  width: 12,
-                  height: 12,
+                  width: size * 0.3,
+                  height: size * 0.3,
                   decoration: BoxDecoration(
                     color: _hollow ? null : _color,
                     shape: BoxShape.circle,
@@ -79,6 +85,13 @@ class MovementLeading extends StatelessWidget {
 ///
 ///     [leading]  Description              -21,05 €  [trailing]
 ///                Category · Date
+///
+/// With [stacked], the amount and [trailing] move below the subtitle, so the
+/// title gets the full width and up to two lines:
+///
+///     [leading]  Description
+///                Category · Date
+///                -21,05 €                 [trailing]
 ///
 /// A missing or blank [title] shows "Sin descripción" in italics, so the row
 /// never repeats the category.
@@ -99,6 +112,9 @@ class MovementTile extends StatelessWidget {
 
   final EdgeInsetsGeometry padding;
 
+  /// For lists where long descriptions must stay readable.
+  final bool stacked;
+
   const MovementTile({
     super.key,
     required this.leading,
@@ -109,6 +125,7 @@ class MovementTile extends StatelessWidget {
     this.trailing,
     this.warning,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.stacked = false,
   });
 
   @override
@@ -118,9 +135,20 @@ class MovementTile extends StatelessWidget {
 
     final warning = this.warning;
 
+    final amount = Text(
+      amountText,
+      style: TextStyle(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w600,
+        color: amountColor,
+      ),
+    );
+
     return Padding(
       padding: padding,
       child: Row(
+        crossAxisAlignment:
+            stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           leading,
           const SizedBox(width: 14),
@@ -130,7 +158,7 @@ class MovementTile extends StatelessWidget {
               children: [
                 Text(
                   hasDescription ? description : 'Sin descripción',
-                  maxLines: 1,
+                  maxLines: stacked ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14.5,
@@ -163,21 +191,26 @@ class MovementTile extends StatelessWidget {
                       color: AppColors.authExpense,
                     ),
                   ),
+                if (stacked)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: amount),
+                        if (trailing != null) trailing!,
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            amountText,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: amountColor,
-            ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 4),
-            trailing!,
+          if (!stacked) ...[
+            const SizedBox(width: 8),
+            amount,
+            if (trailing != null) ...[
+              const SizedBox(width: 4),
+              trailing!,
+            ],
           ],
         ],
       ),

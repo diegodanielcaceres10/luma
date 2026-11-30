@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/app/theme/app_colors.dart';
 import 'package:luma/core/utils/date_format.dart';
+import 'package:luma/core/widgets/cards/movement_tile.dart';
 import 'package:luma/features/accounts/presentation/widgets/pending_movements/movements_list.dart';
 import 'package:luma/features/accounts/presentation/widgets/pending_movements/pending_movement.dart';
 import 'package:luma/features/accounts/presentation/widgets/pending_movements/pending_movements_read_only_list.dart';
@@ -223,6 +224,19 @@ void main() {
   });
 
   group('PendingMovementsReadOnlyList', () {
+    testWidgets('uses the stacked row with a small leading', (tester) async {
+      await pumpReadOnly(
+        tester,
+        [categoryMovement(description: 'Supermercado')],
+      );
+
+      expect(tester.widget<Text>(find.text('Supermercado')).maxLines, 2);
+      expect(
+        tester.getSize(find.byType(MovementLeading)),
+        const Size.square(28),
+      );
+    });
+
     testWidgets('shows the same row without edit or remove buttons',
         (tester) async {
       await pumpReadOnly(

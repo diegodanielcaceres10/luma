@@ -11,6 +11,7 @@ void main() {
     Widget? trailing,
     String? warning,
     EdgeInsetsGeometry? padding,
+    bool stacked = false,
   }) {
     return tester.pumpWidget(
       MaterialApp(
@@ -23,6 +24,7 @@ void main() {
             amountColor: AppColors.authExpense,
             trailing: trailing,
             warning: warning,
+            stacked: stacked,
             padding: padding ??
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
@@ -184,5 +186,67 @@ void main() {
     final tile = tester.getRect(find.byType(MovementTile));
     final leading = tester.getRect(find.byType(MovementLeading));
     expect(leading.left, tile.left);
+  });
+
+  testWidgets('keeps the title on one line by default', (tester) async {
+    await pumpTile(tester, leading: const MovementLeading.transfer());
+
+    expect(tester.widget<Text>(find.text('Supermercado')).maxLines, 1);
+  });
+
+  testWidgets('stacked layout allows two title lines with the amount below',
+      (tester) async {
+    await pumpTile(
+      tester,
+      leading: const MovementLeading.transfer(),
+      trailing: const Icon(Icons.edit_outlined),
+      stacked: true,
+    );
+
+    expect(tester.widget<Text>(find.text('Supermercado')).maxLines, 2);
+
+    final subtitle = tester.getRect(find.text('Comida · 19/10/2026'));
+    final amount = tester.getRect(find.text('-21,05 €'));
+    final action = tester.getRect(find.byIcon(Icons.edit_outlined));
+    expect(amount.top, greaterThanOrEqualTo(subtitle.bottom));
+    expect(amount.left, subtitle.left);
+    expect(action.center.dy, closeTo(amount.center.dy, 0.5));
+  });
+
+  testWidgets('stacked layout gives the title the full row width',
+      (tester) async {
+    const longTitle = 'Transaccion contactless en un supermercado del centro '
+        'de la ciudad con tarjeta terminada en 1234';
+
+    await pumpTile(
+      tester,
+      leading: const MovementLeading.transfer(),
+      title: longTitle,
+      trailing: const SizedBox(width: 80, height: 40),
+      stacked: true,
+    );
+
+    final tile = tester.getRect(find.byType(MovementTile));
+    final title = tester.getRect(find.text(longTitle));
+    expect(title.right, closeTo(tile.right - 16, 0.5));
+  });
+
+  testWidgets('leading is 40 by default and can be made smaller',
+      (tester) async {
+    await pumpTile(tester, leading: const MovementLeading.transfer());
+    expect(
+      tester.getSize(find.byType(MovementLeading)),
+      const Size.square(40),
+    );
+
+    await pumpTile(
+      tester,
+      leading: const MovementLeading.transfer(size: 28),
+    );
+    expect(
+      tester.getSize(find.byType(MovementLeading)),
+      const Size.square(28),
+    );
+    expect(tester.widget<Icon>(find.byType(Icon)).size, 14);
   });
 }

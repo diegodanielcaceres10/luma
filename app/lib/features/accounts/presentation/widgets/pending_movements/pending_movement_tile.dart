@@ -7,15 +7,17 @@ import '../../../../../core/utils/date_format.dart';
 import '../../../../../core/widgets/cards/movement_tile.dart';
 import 'pending_movement.dart';
 
-/// A [PendingMovement] in the same row format as the movements history. The
-/// date and the label (category, transfer or invoice) go on the second line,
-/// so the first one is the description alone.
+/// A [PendingMovement] as a stacked [MovementTile]: the description gets the
+/// full width, followed by the date and label (category, transfer or invoice),
+/// with the amount and row actions at the bottom.
 class PendingMovementTile extends StatelessWidget {
   final PendingMovement movement;
   final String currency;
 
   /// Row actions; the read-only recap has none.
   final Widget? trailing;
+
+  static const double _leadingSize = 28;
 
   const PendingMovementTile({
     super.key,
@@ -33,8 +35,9 @@ class PendingMovementTile extends StatelessWidget {
     final (leading, label) = switch (movement) {
       CategoryPendingMovement(:final category) => (
           category == null
-              ? const MovementLeading.uncategorized()
+              ? const MovementLeading.uncategorized(size: _leadingSize)
               : MovementLeading.category(
+                  size: _leadingSize,
                   color: colorFromHex(
                     category.color,
                     fallback: AppColors.authTextSecondary,
@@ -43,16 +46,17 @@ class PendingMovementTile extends StatelessWidget {
           category?.name,
         ),
       TransferPendingMovement() => (
-          const MovementLeading.transfer(),
+          const MovementLeading.transfer(size: _leadingSize),
           movement.displayLabel,
         ),
       InvoicePendingMovement() => (
-          const MovementLeading.servicePayment(),
+          const MovementLeading.servicePayment(size: _leadingSize),
           movement.displayLabel,
         ),
     };
 
     return MovementTile(
+      stacked: true,
       leading: leading,
       title: movement.description,
       subtitle: [formatDate(movement.date), if (label != null) label]
