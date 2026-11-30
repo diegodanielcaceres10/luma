@@ -8,8 +8,12 @@ const script = resolve(process.cwd(), 'scripts/check-version.mjs');
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=ci', '-c', 'user.email=ci@example.com', ...args], { cwd, stdio: 'pipe' });
 
-const writeVersion = (repo: string, version: string) =>
-  writeFileSync(join(repo, 'web', 'package.json'), JSON.stringify({ name: 'web', version }));
+const writeVersion = (repo: string, version: string) => {
+  mkdirSync(join(repo, 'app'), { recursive: true });
+  writeFileSync(join(repo, 'app', 'pubspec.yaml'), `name: luma\ndescription: test app\nversion: ${version}\n`);
+  // The package.json version is not authoritative: it must never influence the result.
+  writeFileSync(join(repo, 'web', 'package.json'), JSON.stringify({ name: 'web', version: '0.0.0' }));
+};
 
 describe('PR version check (scripts/check-version.mjs)', () => {
   let repo: string;
@@ -64,6 +68,32 @@ describe('PR version check (scripts/check-version.mjs)', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('not a valid semver');
+  });
+
+  it('ignores the version in package.json', () => {
+    const result = check('1.2.3', '1.2.3');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('app/pubspec.yaml');
+  });
+
+  it('accepts a pubspec build number after the version', () => {
+    const result = check('1.2.3+4', '1.2.4+1');
+
+    expect(result.status).toBe(0);
+  });
+
+  it('fails with a clear message when the version source has no version', () => {
+    writeVersion(repo, '1.0.0');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-m', 'base');
+    git(repo, 'branch', 'base');
+    writeFileSync(join(repo, 'app', 'pubspec.yaml'), 'name: luma\n');
+
+    const result = spawnSync('node', [script, 'base'], { cwd: join(repo, 'web'), encoding: 'utf8' });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('No version found in app/pubspec.yaml');
   });
 
   it('fails when the base reference does not exist', () => {

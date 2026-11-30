@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Fails unless the version in web/package.json is strictly greater than the one on the base ref.
+// Fails unless the product version declared in app/pubspec.yaml is strictly greater than the one on the base ref.
+// The version in web/package.json is not authoritative and is ignored.
 // Usage: node scripts/check-version.mjs <baseRef>   (e.g. origin/main)
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+const VERSION_SOURCE = 'app/pubspec.yaml';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
@@ -33,6 +36,12 @@ function compare(a, b) {
   return comparePrerelease(a.pre, b.pre);
 }
 
+function readVersion(content) {
+  const match = /^version:\s*(\S+)\s*$/m.exec(content);
+  if (!match) throw new Error(`No version found in ${VERSION_SOURCE}.`);
+  return match[1];
+}
+
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
@@ -43,14 +52,14 @@ function main() {
 
   let baseVersion;
   try {
-    baseVersion = JSON.parse(git('show', `${baseRef}:web/package.json`)).version;
+    baseVersion = readVersion(git('show', `${baseRef}:${VERSION_SOURCE}`));
   } catch {
-    throw new Error(`Could not read web/package.json from "${baseRef}". Fetch the base branch first.`);
+    throw new Error(`Could not read ${VERSION_SOURCE} from "${baseRef}". Fetch the base branch first.`);
   }
-  const headVersion = JSON.parse(readFileSync(join(git('rev-parse', '--show-toplevel'), 'web', 'package.json'), 'utf8')).version;
+  const headVersion = readVersion(readFileSync(join(git('rev-parse', '--show-toplevel'), VERSION_SOURCE), 'utf8'));
 
   if (compare(parse(headVersion, 'PR'), parse(baseVersion, 'Base')) <= 0) {
-    throw new Error(`The PR version (${headVersion}) must be greater than the version on ${baseRef} (${baseVersion}). Bump "version" in web/package.json.`);
+    throw new Error(`The PR version (${headVersion}) must be greater than the version on ${baseRef} (${baseVersion}). Bump "version" in ${VERSION_SOURCE}.`);
   }
   console.log(`Version bump OK: ${baseVersion} -> ${headVersion}`);
 }

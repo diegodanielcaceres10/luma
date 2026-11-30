@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "web/**"
+      - "app/pubspec.yaml"
       - ".github/workflows/web_pr_tests.yml"
 
 permissions:
@@ -61,7 +62,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # The base branch history is needed to read its package.json.
+          # The base branch history is needed to read its app/pubspec.yaml.
           fetch-depth: 0
 
       - name: Setup Node

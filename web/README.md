@@ -32,7 +32,7 @@ npm ci
 | `npm run e2e`           | Levanta el sitio y ejecuta las pruebas de Cypress.                          |
 | `npm run cy:open`       | Abre Cypress de forma interactiva.                                          |
 | `npm run deps:unused`   | Detecta dependencias sin uso con Knip.                                      |
-| `npm run check:version` | Comprueba que la versión de `package.json` supere la de la rama base.       |
+| `npm run check:version` | Comprueba que la versión de `app/pubspec.yaml` supere la de la rama base.   |
 
 Para usar Docker, desde la raíz del repositorio:
 

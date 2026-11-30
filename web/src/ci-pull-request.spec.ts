@@ -30,6 +30,10 @@ describe('web pull request workflow', () => {
     expect(workflow).not.toMatch(/\b(npx\s+)?ng\s+(test|build|lint)\b/);
   });
 
+  it('runs when the declared version source changes', () => {
+    expect(workflow).toMatch(/^\s+- "app\/pubspec\.yaml"\s*$/m);
+  });
+
   it('checks that the version is greater than the one on the base branch', () => {
     expect(packageJson.scripts['check:version']).toContain('scripts/check-version.mjs');
     expect(workflow).toMatch(/fetch-depth:\s*0/);
