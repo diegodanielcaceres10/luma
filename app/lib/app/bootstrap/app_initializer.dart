@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config/app_env.dart';
 import '../../features/home/data/models/version_check_result.dart';
 import '../../features/home/data/services/app_update_service.dart';
+import 'backend_availability.dart';
 
 /// What the app should do once its startup work is done.
 sealed class BootstrapResult {
@@ -27,6 +28,11 @@ final class BootstrapBlocked extends BootstrapResult {
   const BootstrapBlocked(this.message);
 }
 
+/// Supabase can't be reached, so the app would not work if it started.
+final class BootstrapUnavailable extends BootstrapResult {
+  const BootstrapUnavailable();
+}
+
 /// Startup work that used to live in `main()`: starts the backend and checks
 /// the installed version. The steps are injected so it can be tested without
 /// a network.
@@ -34,9 +40,13 @@ class AppInitializer {
   final Future<void> Function() initializeBackend;
   final Future<VersionCheckResult?> Function() checkVersion;
 
+  /// Keeps the splash from waiting forever on a request that never answers.
+  final Duration versionCheckTimeout;
+
   const AppInitializer({
     required this.initializeBackend,
     required this.checkVersion,
+    this.versionCheckTimeout = const Duration(seconds: 10),
   });
 
   factory AppInitializer.production() {
@@ -49,12 +59,19 @@ class AppInitializer {
     );
   }
 
-  /// A backend failure is rethrown: the caller decides how to show it. The
-  /// version check never blocks startup on its own errors (see
-  /// [_checkInstalledVersion]).
+  /// A backend initialization failure is rethrown: the caller decides how to
+  /// show it. The version check is also the first request to Supabase, so it
+  /// blocks startup only if Supabase is unreachable; its other errors are
+  /// ignored.
   Future<BootstrapResult> run() async {
     await initializeBackend();
-    final version = await checkVersion();
+
+    VersionCheckResult? version;
+    try {
+      version = await checkVersion().timeout(versionCheckTimeout);
+    } catch (error) {
+      if (isBackendUnreachable(error)) return const BootstrapUnavailable();
+    }
 
     return switch (version?.status) {
       VersionCheckStatus.blocked => BootstrapBlocked(version!.message),
@@ -66,15 +83,9 @@ class AppInitializer {
 }
 
 /// Calls the `check-app-version` Edge Function with the installed version
-/// (`PackageInfo`, the real one, nothing forced). Any error (no connection,
-/// function down, etc.) returns `null`: a network problem at startup should
-/// neither block the app nor show unnecessary warnings.
+/// (`PackageInfo`, the real one, nothing forced). Errors are handled by
+/// [AppInitializer.run].
 Future<VersionCheckResult?> _checkInstalledVersion() async {
-  try {
-    final info = await PackageInfo.fromPlatform();
-    return await AppUpdateService(Supabase.instance.client)
-        .checkVersion(info.version);
-  } catch (_) {
-    return null;
-  }
+  final info = await PackageInfo.fromPlatform();
+  return AppUpdateService(Supabase.instance.client).checkVersion(info.version);
 }

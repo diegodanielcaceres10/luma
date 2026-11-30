@@ -12,7 +12,8 @@ import 'bootstrap_error_view.dart';
 import 'luma_splash.dart';
 
 /// Runs the startup work behind the animated splash and then shows the app,
-/// the update-required screen or, if startup failed, an error with a retry.
+/// the update-required screen or, if startup failed or Supabase can't be
+/// reached, an error with a retry.
 class AppBootstrap extends StatefulWidget {
   final AppInitializer initializer;
   final ErrorReporter errorReporter;
@@ -92,6 +93,13 @@ class _AppBootstrapState extends State<AppBootstrap> {
     }
 
     final result = _result;
+    if (result is BootstrapUnavailable) {
+      return _plainApp(
+        const ValueKey('unavailable'),
+        BootstrapErrorView.unavailable(onRetry: _retry),
+      );
+    }
+
     if (result != null && _splashFinished) {
       return KeyedSubtree(
         key: const ValueKey('app'),
@@ -99,6 +107,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
           BootstrapBlocked(:final message) => widget.blockedBuilder(message),
           BootstrapReady(:final pendingUpdateMessage) =>
             widget.appBuilder(pendingUpdateMessage),
+          // Handled above, without waiting for the splash to finish.
+          BootstrapUnavailable() => const SizedBox.shrink(),
         },
       );
     }

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/app/bootstrap/app_initializer.dart';
 import 'package:luma/features/home/data/models/version_check_result.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   VersionCheckResult versionResult(VersionCheckStatus status) {
@@ -96,5 +99,41 @@ void main() {
     );
 
     await expectLater(failing.run(), throwsA('plain string error'));
+  });
+
+  test('returns BootstrapUnavailable when the backend is unreachable',
+      () async {
+    final result = await initializer(
+      checkVersion: () async => throw const FunctionException(status: 540),
+    ).run();
+
+    expect(result, isA<BootstrapUnavailable>());
+  });
+
+  test('returns BootstrapReady when only the version check fails', () async {
+    final result = await initializer(
+      checkVersion: () async => throw const FunctionException(status: 500),
+    ).run();
+
+    expect(result, isA<BootstrapReady>());
+    expect((result as BootstrapReady).pendingUpdateMessage, isNull);
+  });
+
+  test('returns BootstrapUnavailable when the version check takes too long',
+      () async {
+    final result = await AppInitializer(
+      initializeBackend: () async {},
+      checkVersion: () => Completer<VersionCheckResult?>().future,
+      versionCheckTimeout: const Duration(milliseconds: 10),
+    ).run();
+
+    expect(result, isA<BootstrapUnavailable>());
+  });
+
+  test('waits up to 10 seconds for the version check by default', () {
+    expect(
+      initializer(checkVersion: () async => null).versionCheckTimeout,
+      const Duration(seconds: 10),
+    );
   });
 }
