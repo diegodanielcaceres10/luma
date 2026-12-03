@@ -249,4 +249,61 @@ void main() {
     );
     expect(tester.widget<Icon>(find.byType(Icon)).size, 14);
   });
+
+  group('MovementLeading without frame', () {
+    Finder frame() => find.descendant(
+          of: find.byType(MovementLeading),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).borderRadius != null,
+          ),
+        );
+
+    testWidgets('keeps the box and its border by default', (tester) async {
+      await pumpTile(tester, leading: const MovementLeading.transfer());
+
+      expect(frame(), findsOneWidget);
+    });
+
+    testWidgets('draws only the icon, with no background or border',
+        (tester) async {
+      await pumpTile(
+        tester,
+        leading: const MovementLeading.transfer(size: 28, framed: false),
+      );
+
+      expect(frame(), findsNothing);
+      expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(MovementLeading)),
+        const Size.square(28),
+      );
+    });
+
+    testWidgets('draws only the category dot', (tester) async {
+      await pumpTile(
+        tester,
+        leading: const MovementLeading.category(
+          color: Colors.orange,
+          size: 28,
+          framed: false,
+        ),
+      );
+
+      expect(frame(), findsNothing);
+      expect(dotWithColor(Colors.orange), findsOneWidget);
+    });
+
+    testWidgets('keeps the hollow ring for no category', (tester) async {
+      await pumpTile(
+        tester,
+        leading: const MovementLeading.uncategorized(size: 28, framed: false),
+      );
+
+      expect(frame(), findsNothing);
+      expect(find.bySemanticsLabel('Sin categoría'), findsOneWidget);
+    });
+  });
 }

@@ -237,6 +237,27 @@ void main() {
       );
     });
 
+    testWidgets('marks transfers with a bare icon, without a frame',
+        (tester) async {
+      await pumpReadOnly(tester, [
+        TransferPendingMovement(amount: 20, date: date),
+      ]);
+
+      expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MovementLeading),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).borderRadius != null,
+          ),
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets('shows the same row without edit or remove buttons',
         (tester) async {
       await pumpReadOnly(

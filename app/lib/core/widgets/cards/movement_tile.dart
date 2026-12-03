@@ -15,13 +15,25 @@ class MovementLeading extends StatelessWidget {
   /// Side of the square; the icon, dot and corners scale with it.
   final double size;
 
-  const MovementLeading.transfer({super.key, this.size = 40})
+  /// Whether the marker sits in a tinted box with a border. Without it only
+  /// the icon or dot is drawn, a little larger so it keeps its presence.
+  final bool framed;
+
+  const MovementLeading.transfer({
+    super.key,
+    this.size = 40,
+    this.framed = true,
+  })
       : _icon = Icons.swap_horiz_rounded,
         _color = AppColors.authTransfer,
         _semanticLabel = 'Transferencia',
         _hollow = false;
 
-  const MovementLeading.servicePayment({super.key, this.size = 40})
+  const MovementLeading.servicePayment({
+    super.key,
+    this.size = 40,
+    this.framed = true,
+  })
       : _icon = Icons.request_page_outlined,
         _color = AppColors.authInvoice,
         _semanticLabel = 'Pago de servicio',
@@ -31,12 +43,17 @@ class MovementLeading extends StatelessWidget {
     super.key,
     required Color color,
     this.size = 40,
+    this.framed = true,
   })  : _icon = null,
         _color = color,
         _semanticLabel = null,
         _hollow = false;
 
-  const MovementLeading.uncategorized({super.key, this.size = 40})
+  const MovementLeading.uncategorized({
+    super.key,
+    this.size = 40,
+    this.framed = true,
+  })
       : _icon = null,
         _color = AppColors.authTextSecondary,
         _semanticLabel = 'Sin categoría',
@@ -45,28 +62,33 @@ class MovementLeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = _icon;
+    final glyphScale = framed ? 0.5 : 0.75;
+    final dotScale = framed ? 0.3 : 0.4;
 
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: _color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(size * 0.3),
-        border: Border.all(color: _color.withValues(alpha: 0.25), width: 1),
-      ),
+      decoration: framed
+          ? BoxDecoration(
+              color: _color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(size * 0.3),
+              border:
+                  Border.all(color: _color.withValues(alpha: 0.25), width: 1),
+            )
+          : null,
       child: Center(
         child: icon != null
             ? Icon(
                 icon,
                 color: _color,
-                size: size / 2,
+                size: size * glyphScale,
                 semanticLabel: _semanticLabel,
               )
             : Semantics(
                 label: _semanticLabel,
                 child: Container(
-                  width: size * 0.3,
-                  height: size * 0.3,
+                  width: size * dotScale,
+                  height: size * dotScale,
                   decoration: BoxDecoration(
                     color: _hollow ? null : _color,
                     shape: BoxShape.circle,
