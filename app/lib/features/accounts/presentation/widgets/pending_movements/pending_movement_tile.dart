@@ -9,16 +9,13 @@ import 'pending_movement.dart';
 
 /// A [PendingMovement] as a stacked [MovementTile]: the description gets the
 /// full width, followed by the date and label (category, transfer or invoice),
-/// with the amount and row actions at the bottom. The marker is a bare icon,
-/// without the framed box the history uses.
+/// with the amount and row actions at the bottom.
 class PendingMovementTile extends StatelessWidget {
   final PendingMovement movement;
   final String currency;
 
   /// Row actions; the read-only recap has none.
   final Widget? trailing;
-
-  static const double _leadingSize = 28;
 
   const PendingMovementTile({
     super.key,
@@ -36,13 +33,8 @@ class PendingMovementTile extends StatelessWidget {
     final (leading, label) = switch (movement) {
       CategoryPendingMovement(:final category) => (
           category == null
-              ? const MovementLeading.uncategorized(
-                  size: _leadingSize,
-                  framed: false,
-                )
+              ? const MovementLeading.uncategorized()
               : MovementLeading.category(
-                  size: _leadingSize,
-                  framed: false,
                   color: colorFromHex(
                     category.color,
                     fallback: AppColors.authTextSecondary,
@@ -51,14 +43,11 @@ class PendingMovementTile extends StatelessWidget {
           category?.name,
         ),
       TransferPendingMovement() => (
-          const MovementLeading.transfer(size: _leadingSize, framed: false),
+          const MovementLeading.transfer(),
           movement.displayLabel,
         ),
       InvoicePendingMovement() => (
-          const MovementLeading.servicePayment(
-            size: _leadingSize,
-            framed: false,
-          ),
+          const MovementLeading.servicePayment(),
           movement.displayLabel,
         ),
     };

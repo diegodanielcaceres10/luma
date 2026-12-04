@@ -231,26 +231,26 @@ void main() {
     expect(title.right, closeTo(tile.right - 16, 0.5));
   });
 
-  testWidgets('leading is 40 by default and can be made smaller',
+  testWidgets('leading is 28 by default and can be changed',
       (tester) async {
     await pumpTile(tester, leading: const MovementLeading.transfer());
     expect(
       tester.getSize(find.byType(MovementLeading)),
-      const Size.square(40),
+      const Size.square(28),
     );
 
     await pumpTile(
       tester,
-      leading: const MovementLeading.transfer(size: 28),
+      leading: const MovementLeading.transfer(size: 36),
     );
     expect(
       tester.getSize(find.byType(MovementLeading)),
-      const Size.square(28),
+      const Size.square(36),
     );
-    expect(tester.widget<Icon>(find.byType(Icon)).size, 14);
+    expect(tester.widget<Icon>(find.byType(Icon)).size, 27);
   });
 
-  group('MovementLeading without frame', () {
+  group('MovementLeading is drawn without a frame', () {
     Finder frame() => find.descendant(
           of: find.byType(MovementLeading),
           matching: find.byWidgetPredicate(
@@ -261,17 +261,19 @@ void main() {
           ),
         );
 
-    testWidgets('keeps the box and its border by default', (tester) async {
+    testWidgets('draws no box or border around the transfer icon',
+        (tester) async {
       await pumpTile(tester, leading: const MovementLeading.transfer());
 
-      expect(frame(), findsOneWidget);
+      expect(frame(), findsNothing);
+      expect(tester.widget<Icon>(find.byType(Icon)).size, 21);
     });
 
     testWidgets('draws only the icon, with no background or border',
         (tester) async {
       await pumpTile(
         tester,
-        leading: const MovementLeading.transfer(size: 28, framed: false),
+        leading: const MovementLeading.transfer(),
       );
 
       expect(frame(), findsNothing);
@@ -287,8 +289,6 @@ void main() {
         tester,
         leading: const MovementLeading.category(
           color: Colors.orange,
-          size: 28,
-          framed: false,
         ),
       );
 
@@ -299,7 +299,7 @@ void main() {
     testWidgets('keeps the hollow ring for no category', (tester) async {
       await pumpTile(
         tester,
-        leading: const MovementLeading.uncategorized(size: 28, framed: false),
+        leading: const MovementLeading.uncategorized(),
       );
 
       expect(frame(), findsNothing);

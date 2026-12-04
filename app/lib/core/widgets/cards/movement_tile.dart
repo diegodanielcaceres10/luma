@@ -2,27 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
 
-/// Marker at the start of a [MovementTile]: an icon for transfers and service
-/// payments, a dot in the category color for movements with a category, and a
-/// hollow ring for those without one. The ring differs by shape, not color, so
-/// it can't be mistaken for a category the user colored gray.
+/// Marker at the start of a [MovementTile], with no box around it: an icon for
+/// transfers and service payments, a dot in the category color for movements
+/// with a category, and a hollow ring for those without one. The ring differs
+/// by shape, not color, so it can't be mistaken for a category the user
+/// colored gray.
 class MovementLeading extends StatelessWidget {
   final IconData? _icon;
   final Color _color;
   final String? _semanticLabel;
   final bool _hollow;
 
-  /// Side of the square; the icon, dot and corners scale with it.
+  /// Side of the square the icon or dot is centered in.
   final double size;
-
-  /// Whether the marker sits in a tinted box with a border. Without it only
-  /// the icon or dot is drawn, a little larger so it keeps its presence.
-  final bool framed;
 
   const MovementLeading.transfer({
     super.key,
-    this.size = 40,
-    this.framed = true,
+    this.size = 28,
   })
       : _icon = Icons.swap_horiz_rounded,
         _color = AppColors.authTransfer,
@@ -31,8 +27,7 @@ class MovementLeading extends StatelessWidget {
 
   const MovementLeading.servicePayment({
     super.key,
-    this.size = 40,
-    this.framed = true,
+    this.size = 28,
   })
       : _icon = Icons.request_page_outlined,
         _color = AppColors.authInvoice,
@@ -42,8 +37,7 @@ class MovementLeading extends StatelessWidget {
   const MovementLeading.category({
     super.key,
     required Color color,
-    this.size = 40,
-    this.framed = true,
+    this.size = 28,
   })  : _icon = null,
         _color = color,
         _semanticLabel = null,
@@ -51,8 +45,7 @@ class MovementLeading extends StatelessWidget {
 
   const MovementLeading.uncategorized({
     super.key,
-    this.size = 40,
-    this.framed = true,
+    this.size = 28,
   })
       : _icon = null,
         _color = AppColors.authTextSecondary,
@@ -62,33 +55,23 @@ class MovementLeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = _icon;
-    final glyphScale = framed ? 0.5 : 0.75;
-    final dotScale = framed ? 0.3 : 0.4;
 
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: framed
-          ? BoxDecoration(
-              color: _color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(size * 0.3),
-              border:
-                  Border.all(color: _color.withValues(alpha: 0.25), width: 1),
-            )
-          : null,
       child: Center(
         child: icon != null
             ? Icon(
                 icon,
                 color: _color,
-                size: size * glyphScale,
+                size: size * 0.75,
                 semanticLabel: _semanticLabel,
               )
             : Semantics(
                 label: _semanticLabel,
                 child: Container(
-                  width: size * dotScale,
-                  height: size * dotScale,
+                  width: size * 0.4,
+                  height: size * 0.4,
                   decoration: BoxDecoration(
                     color: _hollow ? null : _color,
                     shape: BoxShape.circle,
