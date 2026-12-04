@@ -10,12 +10,13 @@
 //
 // Variables de entorno (configurar con `supabase secrets set`):
 //   GEMINI_API_KEY → API key de https://aistudio.google.com/apikey
+//   GEMINI_MODELS  → optional, comma separated models to try in order
+//                    (see ./gemini.ts)
 //
 // Deploy:
 //   supabase functions deploy gemini-statement-reader
 
-const GEMINI_MODEL = "gemini-3.6-flash";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+import { generateWithFallback, parseModels } from "./gemini.ts";
 
 // Gemini limits the whole inline request to ~20 MB; stay well below it.
 const MAX_BASE64_LENGTH = 8 * 1024 * 1024;
@@ -216,15 +217,10 @@ Deno.serve(async (req: Request) => {
 
     const today = new Date().toISOString().slice(0, 10);
 
-    const geminiRes = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        // Sent as a header so it never shows up in a URL (and in any error
-        // message that repeats it).
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
+    const gemini = await generateWithFallback({
+      apiKey,
+      models: parseModels(Deno.env.get("GEMINI_MODELS")),
+      body: {
         contents: [
           {
             parts: [
@@ -237,25 +233,42 @@ Deno.serve(async (req: Request) => {
           thinkingConfig: { thinkingLevel: "minimal" },
           responseMimeType: "application/json",
         },
-      }),
+      },
+      onFailure: ({ model, status, errorText }) =>
+        logScanError("gemini_model_failed", {
+          model,
+          gemini_status: status,
+          gemini_body: redact(errorText.slice(0, MAX_LOGGED_DETAIL), apiKey),
+          ...context,
+        }),
     });
+    context.model = gemini.model;
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      const code = codeForGeminiError(geminiRes.status, errText);
+    if (!gemini.response) {
+      const code = codeForGeminiError(gemini.status ?? 0, gemini.errorText);
       return fail(
         "gemini_http_error",
         code === "quota" ? 429 : 502,
-        `Gemini respondió ${geminiRes.status}.`,
+        gemini.status === null
+          ? "No se pudo conectar con Gemini."
+          : `Gemini respondió ${gemini.status}.`,
         {
-          gemini_status: geminiRes.status,
-          gemini_body: redact(errText.slice(0, MAX_LOGGED_DETAIL), apiKey),
+          gemini_status: gemini.status,
+          gemini_body: redact(gemini.errorText.slice(0, MAX_LOGGED_DETAIL), apiKey),
         },
         code,
       );
     }
+    console.log(
+      JSON.stringify({
+        event: "scan_answered",
+        function: FUNCTION_NAME,
+        model: gemini.model,
+        duration_ms: Date.now() - startedAt,
+      }),
+    );
 
-    const geminiData = await geminiRes.json();
+    const geminiData = await gemini.response.json();
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
     if (!rawText) {
       return fail(
