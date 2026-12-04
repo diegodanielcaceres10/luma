@@ -15,7 +15,7 @@
 //     "message": "..."
 //   }
 //
-// `message` is shown to the user, so it is written in the app's language.
+// `message` is shown to the user by the app.
 //
 // Rules (installed = received version):
 //   1. installed >= current_version        -> "updated"             (up to date)
@@ -96,13 +96,13 @@ Deno.serve(async (req: Request) => {
 
     if (compareVersions(version, currentVersion) >= 0) {
       status = "updated";
-      message = "La app está en su última versión.";
+      message = "The app is up to date.";
     } else if (compareVersions(version, minVersion) >= 0) {
       status = "outdated_but_usable";
-      message = "Hay una versión nueva disponible. Se recomienda actualizar.";
+      message = "A new version is available. Updating is recommended.";
     } else {
       status = "blocked";
-      message = "Esta versión ya no es compatible. Es necesario actualizar para continuar.";
+      message = "This version is no longer supported. Update to continue.";
     }
 
     return jsonResponse(
