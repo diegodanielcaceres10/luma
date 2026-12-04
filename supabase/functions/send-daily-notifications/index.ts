@@ -1,15 +1,15 @@
-// Envía las notificaciones push diarias (facturas que vencen hoy, facturas
-// sin cargar y cuentas sin actualizar) a los dispositivos registrados en
-// `device_tokens`, usando FCM HTTP v1.
+// Sends the daily push notifications (invoices due today, invoices not yet
+// loaded and accounts not updated) to the devices registered in
+// `device_tokens`, using FCM HTTP v1.
 //
-// La invoca un job de pg_cron una vez por día (12:00 GMT) con `force: true`, así
-// que el envío no depende de la hora local. La función calcula la fecha local
-// en NOTIFY_TIMEZONE. Sin `force`, solo envía cuando la hora local coincide con
-// NOTIFY_HOUR (protege las llamadas manuales con el body vacío).
+// A pg_cron job invokes it once a day (12:00 GMT) with `force: true`, so the
+// delivery does not depend on the local time. The function computes the local
+// date in NOTIFY_TIMEZONE. Without `force`, it only sends when the local hour
+// matches NOTIFY_HOUR (this protects manual calls with an empty body).
 //
-// Request (POST), header `x-cron-secret` obligatorio. Cuerpo opcional:
-//   { "force": true }    -> envía aunque no sea NOTIFY_HOUR (lo usa el cron)
-//   { "dry_run": true }  -> lista lo que se enviaría, sin llamar a FCM
+// Request (POST), `x-cron-secret` header required. Optional body:
+//   { "force": true }    -> sends even if it is not NOTIFY_HOUR (used by the cron)
+//   { "dry_run": true }  -> lists what would be sent, without calling FCM
 //
 // Response (200):
 //   { "skipped": "not_notify_hour", "local_date": "...", "local_hour": 8 }
@@ -17,29 +17,29 @@
 //     "removed_tokens" }
 //   { "ok": true, "dry_run": true, "local_date", "local_hour",
 //     "notifications": [{ "kind", "title", "body", "devices" }] }
-// Errores: 401 (secret incorrecto), 500 (configuración, base o OAuth).
+// Errors: 401 (wrong secret), 500 (configuration, database or OAuth).
 //
-// Variables de entorno (configurar con `supabase secrets set`, nunca
-// committear valores):
-//   FCM_SERVICE_ACCOUNT → JSON completo de la cuenta de servicio de Firebase
-//   CRON_SECRET         → secreto compartido con el job de pg_cron
-//   NOTIFY_TIMEZONE     → zona horaria IANA de la fecha local (por defecto
+// Environment variables (set them with `supabase secrets set`, never commit
+// values):
+//   FCM_SERVICE_ACCOUNT → full JSON of the Firebase service account
+//   CRON_SECRET         → secret shared with the pg_cron job
+//   NOTIFY_TIMEZONE     → IANA time zone of the local date (default
 //                         "Europe/Madrid")
-//   NOTIFY_HOUR         → hora local 0-23 que se valida solo sin `force` (por
-//                         defecto 9)
-// SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las inyecta Supabase.
+//   NOTIFY_HOUR         → local hour 0-23, only checked without `force`
+//                         (default 9)
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
 //
-// Deploy (sin verificación de JWT: la autenticación es x-cron-secret):
+// Deploy (no JWT verification: authentication is x-cron-secret):
 //   supabase secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)" \
-//     CRON_SECRET=<secreto> NOTIFY_TIMEZONE=Europe/Madrid NOTIFY_HOUR=9
+//     CRON_SECRET=<secret> NOTIFY_TIMEZONE=Europe/Madrid NOTIFY_HOUR=9
 //   supabase functions deploy send-daily-notifications --no-verify-jwt
 //
-// Prueba manual:
+// Manual test:
 //   curl -X POST https://<PROJECT_REF>.supabase.co/functions/v1/send-daily-notifications \
-//     -H "x-cron-secret: <secreto>" -d '{"dry_run": true, "force": true}'
-//   curl -X POST ... -H "x-cron-secret: <secreto>" -d '{"force": true}'
+//     -H "x-cron-secret: <secret>" -d '{"dry_run": true, "force": true}'
+//   curl -X POST ... -H "x-cron-secret: <secret>" -d '{"force": true}'
 //
-// Programación (SQL Editor; requiere las extensiones pg_cron y pg_net):
+// Schedule (SQL Editor; needs the pg_cron and pg_net extensions):
 //   select vault.create_secret('<CRON_SECRET>', 'cron_secret');
 //   select cron.schedule(
 //     'send-daily-notifications',

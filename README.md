@@ -45,6 +45,41 @@ luma/
 Tablas principales: `accounts`, `categories`, `transactions`, `services`,
 `invoices`, `monthly_account_balances`, `device_tokens`.
 
+### Lectura con IA (Gemini)
+
+Dos Edge Functions leen una imagen con la API de Gemini y devuelven los datos
+para que el usuario los revise. La imagen no se guarda.
+
+- `gemini-image-reader` — foto de un ticket o factura.
+- `gemini-statement-reader` — captura de las líneas de un extracto.
+
+Secrets:
+
+- `GEMINI_API_KEY` (obligatorio): API key de
+  [Google AI Studio](https://aistudio.google.com/apikey).
+- `GEMINI_MODELS` (opcional): modelos a probar en orden, separados por comas.
+
+Por defecto se prueban `gemini-3.5-flash-lite`, `gemini-3.6-flash` y
+`gemini-3.1-flash-lite`. Cada modelo tiene su propio cupo: si uno responde 404,
+429, 500, 502, 503 o 504, o falla la red, se pasa al siguiente. Con 400, 401 o
+403 no se reintenta. Los modelos que agregues deben admitir
+`thinkingLevel: "minimal"`. En los logs, `scan_answered` indica qué modelo
+respondió y `gemini_model_failed` cuál falló.
+
+Cada función tiene su propia copia de `gemini.ts`, porque el editor del panel de
+Supabase solo ve los archivos de una función. Todo cambio va en las dos copias.
+
+Despliegue desde el panel, en cada función: en **Code**, actualizá `index.ts` y
+`gemini.ts` y recién entonces usá **Deploy updates**. El panel descarta los
+archivos que `index.ts` no importa. Los archivos `*.test.ts` no se suben.
+
+Con la CLI:
+
+```sh
+supabase functions deploy gemini-image-reader
+supabase functions deploy gemini-statement-reader
+```
+
 ### Notificaciones push
 
 Un job de `pg_cron` invoca una vez por día, a las 12:00 GMT, la Edge Function

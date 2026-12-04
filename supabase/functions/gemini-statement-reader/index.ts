@@ -1,15 +1,13 @@
-// Recibe una captura de las líneas de un extracto bancario (imagen en
-// base64) y le pide a la Gemini API que devuelva los movimientos ya
-// estructurados, para precargarlos en la lista de movimientos pendientes
-// de las pantallas de justificación de saldo.
+// Receives a screenshot of bank statement lines (base64 image) and asks the
+// Gemini API for the movements already structured, to preload them in the
+// pending movements list of the balance justification screens.
 //
-// Privacidad: igual que gemini-image-reader, la imagen viaja solo en
-// memoria. No se sube a Storage ni se guarda en ninguna tabla. Solo se
-// aceptan imágenes (no PDFs completos) para que el usuario recorte las
-// líneas de movimientos y deje afuera datos personales.
+// Privacy: as in gemini-image-reader, the image only lives in memory. It is not
+// uploaded to Storage or saved in any table. Only images are accepted (not full
+// PDFs) so the user crops the movement lines and leaves personal data out.
 //
-// Variables de entorno (configurar con `supabase secrets set`):
-//   GEMINI_API_KEY → API key de https://aistudio.google.com/apikey
+// Environment variables (set them with `supabase secrets set`):
+//   GEMINI_API_KEY → API key from https://aistudio.google.com/apikey
 //   GEMINI_MODELS  → optional, comma separated models to try in order
 //                    (see ./gemini.ts)
 //
@@ -194,7 +192,7 @@ Deno.serve(async (req: Request) => {
       return fail(
         "config_missing",
         500,
-        "Falta configurar GEMINI_API_KEY.",
+        "GEMINI_API_KEY is not set.",
         {},
         "config",
       );
@@ -202,17 +200,17 @@ Deno.serve(async (req: Request) => {
 
     const { image_base64, mime_type } = await req.json();
     if (!image_base64 || typeof image_base64 !== "string") {
-      return fail("missing_image", 400, "Falta image_base64.");
+      return fail("missing_image", 400, "image_base64 is required.");
     }
     const mimeType = typeof mime_type === "string" ? mime_type : "image/jpeg";
     context.image_bytes = Math.floor((image_base64.length * 3) / 4);
     context.mime_type = mimeType.slice(0, 50);
 
     if (image_base64.length > MAX_BASE64_LENGTH) {
-      return fail("image_too_large", 413, "La imagen es demasiado grande.");
+      return fail("image_too_large", 413, "The image is too large.");
     }
     if (!ALLOWED_MIME_TYPES.has(mimeType)) {
-      return fail("unsupported_mime", 415, "Solo se aceptan imágenes JPG, PNG o WEBP.");
+      return fail("unsupported_mime", 415, "Only JPG, PNG or WEBP images are accepted.");
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -250,8 +248,8 @@ Deno.serve(async (req: Request) => {
         "gemini_http_error",
         code === "quota" ? 429 : 502,
         gemini.status === null
-          ? "No se pudo conectar con Gemini."
-          : `Gemini respondió ${gemini.status}.`,
+          ? "Could not reach Gemini."
+          : `Gemini responded ${gemini.status}.`,
         {
           gemini_status: gemini.status,
           gemini_body: redact(gemini.errorText.slice(0, MAX_LOGGED_DETAIL), apiKey),
@@ -274,7 +272,7 @@ Deno.serve(async (req: Request) => {
       return fail(
         "gemini_empty",
         502,
-        "Gemini no devolvió contenido.",
+        "Gemini returned no content.",
         describeGeminiResponse(geminiData),
         "parse",
       );
@@ -287,7 +285,7 @@ Deno.serve(async (req: Request) => {
       return fail(
         "gemini_parse_error",
         502,
-        "No se pudo interpretar la respuesta del modelo.",
+        "The model response could not be parsed.",
         describeGeminiResponse(geminiData, rawText),
         "parse",
       );
@@ -297,7 +295,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ movements: sanitizeMovements(parsed) }, 200);
   } catch (err) {
     const e = err as Error;
-    return fail("unexpected", 500, "Error inesperado.", {
+    return fail("unexpected", 500, "Unexpected error.", {
       error_name: e?.name ?? null,
       error_message: redact(String(e?.message ?? err).slice(0, MAX_LOGGED_DETAIL), apiKey),
     }, "upstream");
