@@ -2,16 +2,25 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/diagnostics/error_reporter.dart';
+import '../../../../core/diagnostics/redact_error_message.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'avatar_url.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthRepository _repository;
+  final Future<ErrorReporter> Function() _reporter;
   late final StreamSubscription _authSubscription;
 
-  AuthViewModel(this._repository) {
+  AuthViewModel(
+    this._repository, {
+    required Future<ErrorReporter> Function() reporter,
+  }) : _reporter = reporter {
     _isAuthenticated = _repository.isAuthenticated;
-    _authSubscription = _repository.authStateChanges.listen(_onAuthStateChange);
+    _authSubscription = _repository.authStateChanges.listen(
+      _onAuthStateChange,
+      onError: _onAuthStateError,
+    );
   }
 
   bool _isLoading = false;
@@ -50,6 +59,24 @@ class AuthViewModel extends ChangeNotifier {
     _isAuthenticated = _repository.isAuthenticated;
 
     notifyListeners();
+  }
+
+  /// The auth client sends its failures through the same stream. Without a
+  /// handler they end up in the global one and are reported as fatal.
+  Future<void> _onAuthStateError(Object error, StackTrace stackTrace) async {
+    // No network, or the server is briefly unavailable: the client keeps the
+    // session and tries again on its own.
+    if (error is AuthRetryableFetchException) return;
+
+    try {
+      final reporter = await _reporter();
+      await reporter.recordError(
+        'AuthStreamError: ${error.runtimeType}: '
+        '${redactErrorMessage(error.toString())}',
+        stackTrace,
+        reason: 'Auth state stream',
+      );
+    } catch (_) {}
   }
 
   Future<void> signInWithGoogle() async {
