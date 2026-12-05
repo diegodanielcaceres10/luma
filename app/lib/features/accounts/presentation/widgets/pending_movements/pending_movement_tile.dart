@@ -7,9 +7,9 @@ import '../../../../../core/utils/date_format.dart';
 import '../../../../../core/widgets/cards/movement_tile.dart';
 import 'pending_movement.dart';
 
-/// A [PendingMovement] in the same row format as the movements history. The
-/// date and the label (category, transfer or invoice) go on the second line,
-/// so the first one is the description alone.
+/// A [PendingMovement] as a stacked [MovementTile]: the description gets the
+/// full width, followed by the date and label (category, transfer or invoice),
+/// with the amount and row actions at the bottom.
 class PendingMovementTile extends StatelessWidget {
   final PendingMovement movement;
   final String currency;
@@ -53,6 +53,7 @@ class PendingMovementTile extends StatelessWidget {
     };
 
     return MovementTile(
+      stacked: true,
       leading: leading,
       title: movement.description,
       subtitle: [formatDate(movement.date), if (label != null) label]

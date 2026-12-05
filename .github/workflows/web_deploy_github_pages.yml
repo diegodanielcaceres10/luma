@@ -8,6 +8,11 @@ on:
       - "web/**"
       - ".github/workflows/web_deploy_github_pages.yml"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit SHA or tag to publish (rollback). Empty publishes the selected branch."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -16,12 +21,14 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Never interrupt a deployment that is already publishing; newer runs wait their turn.
+  cancel-in-progress: false
 
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     defaults:
       run:
@@ -30,19 +37,47 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # An empty ref checks out the commit that triggered the run.
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      # Only commits already merged into the branch that started the run can be published.
+      - name: Validate the ref to publish
+        working-directory: .
+        run: git merge-base --is-ancestor HEAD "$GITHUB_SHA"
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: web/.nvmrc
           cache: "npm"
           cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Add coverage to job summary
+        if: ${{ !cancelled() }}
+        run: npm run --if-present --silent coverage:summary >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: web-coverage
+          path: web/coverage/web
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Build Angular (SSG)
-        run: npx ng build
+        run: npm run build
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -52,7 +87,10 @@ jobs:
   deploy:
     name: Deploy
     needs: build
-    runs-on: ubuntu-latest
+    # A manual run from another branch still builds and tests, but never publishes to production.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -65,7 +103,8 @@ jobs:
   lighthouse:
     name: Lighthouse
     needs: deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     # Job-level permissions replace the workflow-level ones entirely.
     # checks: write is required by github.rest.checks.create.
@@ -80,7 +119,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: web/.nvmrc
           cache: "npm"
           cache-dependency-path: web/package-lock.json
 
@@ -91,20 +130,54 @@ jobs:
       - name: Run Lighthouse CI Desktop
         id: lhci-d
         continue-on-error: true
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           configPath: ./web/lighthouserc.desktop.json
           uploadArtifacts: false
           temporaryPublicStorage: true
 
+      - name: Save Lighthouse desktop reports
+        if: ${{ !cancelled() }}
+        env:
+          RESULTS_PATH: ${{ steps.lhci-d.outputs.resultsPath }}
+        run: |
+          if [ -n "$RESULTS_PATH" ] && [ -d "$RESULTS_PATH" ]; then
+            mkdir -p lighthouse-reports/desktop
+            cp -R "$RESULTS_PATH"/. lighthouse-reports/desktop/
+          else
+            echo "No Lighthouse desktop results found."
+          fi
+
       - name: Run Lighthouse CI Mobile
         id: lhci-m
         continue-on-error: true
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           configPath: ./web/lighthouserc.mobile.json
           uploadArtifacts: false
           temporaryPublicStorage: true
+
+      - name: Save Lighthouse mobile reports
+        if: ${{ !cancelled() }}
+        env:
+          RESULTS_PATH: ${{ steps.lhci-m.outputs.resultsPath }}
+        run: |
+          if [ -n "$RESULTS_PATH" ] && [ -d "$RESULTS_PATH" ]; then
+            mkdir -p lighthouse-reports/mobile
+            cp -R "$RESULTS_PATH"/. lighthouse-reports/mobile/
+          else
+            echo "No Lighthouse mobile results found."
+          fi
+
+      # The action's own artifact upload uses a fixed name, which would clash between the two runs.
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: lighthouse-reports
+          path: lighthouse-reports
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Publish Lighthouse check
         if: always()
@@ -270,4 +343,27 @@ jobs:
                 title: 'Google Lighthouse',
                 summary
               }
+            });
+
+  notify-failure:
+    name: Notify failure
+    needs: [build, deploy, lighthouse]
+    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    permissions:
+      issues: write
+
+    steps:
+      - name: Open an issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Web deploy failed (${context.sha.slice(0, 7)})`,
+              body: `The web pipeline failed on \`main\`.\n\nCommit: ${context.sha}\nRun: ${runUrl}`
             });

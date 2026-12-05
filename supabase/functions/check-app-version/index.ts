@@ -1,8 +1,7 @@
-// Recibe la versión instalada de la app (X.Y.Z, el build "+N" se ignora,
-// igual que en app/scripts/check_version.sh) y la compara contra dos
-// valores configurados como secrets de esta función, para decidir si la
-// app puede seguir usándose tal cual, debería actualizarse, o tiene que
-// bloquearse.
+// Receives the installed app version (X.Y.Z, the "+N" build is ignored, as in
+// app/scripts/check_version.sh) and compares it with two values configured as
+// secrets of this function, to decide whether the app can keep being used as
+// is, should be updated, or has to be blocked.
 //
 // Request (POST):
 //   { "version": "1.0.1" }
@@ -16,25 +15,26 @@
 //     "message": "..."
 //   }
 //
-// Reglas (installed = versión recibida):
-//   1. installed >= current_version        -> "updated"             (Actualizado)
-//   2. min_version <= installed < current  -> "outdated_but_usable" (Usar pero actualizar)
-//   3. installed < min_version             -> "blocked"             (No usar y actualizar)
+// `message` is shown to the user by the app.
 //
-// Variables de entorno necesarias (configurar con `supabase secrets set`,
-// nunca committear valores):
-//   CURRENT_APP_VERSION → última versión publicada (ej. en Firebase App
-//                          Distribution), ej. "1.1.0"
-//   MIN_APP_VERSION     → versión mínima con la que todavía se puede usar
-//                          la app, ej. "1.0.0"
+// Rules (installed = received version):
+//   1. installed >= current_version        -> "updated"             (up to date)
+//   2. min_version <= installed < current  -> "outdated_but_usable" (usable, should update)
+//   3. installed < min_version             -> "blocked"             (must update)
+//
+// Environment variables (set them with `supabase secrets set`, never commit
+// values):
+//   CURRENT_APP_VERSION → latest published version (for example in Firebase
+//                          App Distribution), e.g. "1.1.0"
+//   MIN_APP_VERSION     → oldest version that can still use the app,
+//                          e.g. "1.0.0"
 //
 // Deploy:
 //   supabase functions deploy check-app-version
 //   supabase secrets set CURRENT_APP_VERSION=1.1.0 MIN_APP_VERSION=1.0.0
 //
-// Para publicar una nueva versión: actualizar CURRENT_APP_VERSION (y,
-// si corresponde, MIN_APP_VERSION) con `supabase secrets set` — no hace
-// falta re-deployar la función.
+// To publish a new version: update CURRENT_APP_VERSION (and MIN_APP_VERSION if
+// needed) with `supabase secrets set`. The function does not need a redeploy.
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -51,8 +51,8 @@ function jsonResponse(body: unknown, status: number): Response {
   });
 }
 
-// Compara dos versiones "X.Y.Z" (ignora todo lo que venga después de un
-// "+"). Devuelve -1, 0 o 1, como Array.prototype.sort.
+// Compares two "X.Y.Z" versions (anything after a "+" is ignored). Returns
+// -1, 0 or 1, like an Array.prototype.sort comparator.
 function compareVersions(a: string, b: string): number {
   const partsOf = (v: string) =>
     v
@@ -83,12 +83,12 @@ Deno.serve(async (req: Request) => {
     const currentVersion = Deno.env.get("CURRENT_APP_VERSION");
     const minVersion = Deno.env.get("MIN_APP_VERSION");
     if (!currentVersion || !minVersion) {
-      return jsonResponse({ error: "Falta configurar CURRENT_APP_VERSION y/o MIN_APP_VERSION." }, 500);
+      return jsonResponse({ error: "CURRENT_APP_VERSION and/or MIN_APP_VERSION are not set." }, 500);
     }
 
     const { version } = await req.json();
     if (!isValidVersion(version)) {
-      return jsonResponse({ error: "Falta 'version' o no tiene formato X.Y.Z (ej. '1.0.1')." }, 400);
+      return jsonResponse({ error: "'version' is missing or is not in X.Y.Z format (e.g. '1.0.1')." }, 400);
     }
 
     let status: Status;
@@ -96,13 +96,13 @@ Deno.serve(async (req: Request) => {
 
     if (compareVersions(version, currentVersion) >= 0) {
       status = "updated";
-      message = "La app está en su última versión.";
+      message = "The app is up to date.";
     } else if (compareVersions(version, minVersion) >= 0) {
       status = "outdated_but_usable";
-      message = "Hay una versión nueva disponible. Se recomienda actualizar.";
+      message = "A new version is available. Updating is recommended.";
     } else {
       status = "blocked";
-      message = "Esta versión ya no es compatible. Es necesario actualizar para continuar.";
+      message = "This version is no longer supported. Update to continue.";
     }
 
     return jsonResponse(
@@ -116,6 +116,6 @@ Deno.serve(async (req: Request) => {
       200,
     );
   } catch (err) {
-    return jsonResponse({ error: `Error inesperado: ${(err as Error).message}` }, 500);
+    return jsonResponse({ error: `Unexpected error: ${(err as Error).message}` }, 500);
   }
 });

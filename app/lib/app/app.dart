@@ -88,7 +88,10 @@ class _LumaAppState extends State<LumaApp> with WidgetsBindingObserver {
     final client = Supabase.instance.client;
 
     final authRepository = AuthRepository(AuthService(client));
-    _authViewModel = AuthViewModel(authRepository);
+    _authViewModel = AuthViewModel(
+      authRepository,
+      reporter: CrashlyticsErrorReporter.create,
+    );
 
     // Must exist before AccountViewModel (currency preference).
     _preferencesViewModel = PreferencesViewModel(PreferencesRepository());

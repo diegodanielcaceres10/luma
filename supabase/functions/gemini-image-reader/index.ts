@@ -1,22 +1,23 @@
-// FEAT: recibe la foto de un ticket/factura en base64 y le pide a la
-// Gemini API (tier gratuito) que devuelva los datos ya estructurados,
-// para precompletar el formulario de "Añadir ingreso/gasto" en la app.
+// Receives a photo of a receipt or invoice in base64 and asks the Gemini API
+// (free tier) for the data already structured, to prefill the app's
+// "add income/expense" form.
 //
-// Privacidad: la imagen viaja en memoria nada más. Esta función no la
-// sube a Supabase Storage ni la guarda en ninguna tabla — se la reenvía
-// a Gemini, se lee la respuesta, y se descarta junto con el resto del
-// request al terminar. El cliente (Flutter) tampoco la persiste.
+// Privacy: the image only lives in memory. This function does not upload it to
+// Supabase Storage or save it in any table: it forwards it to Gemini, reads the
+// answer and discards it with the rest of the request. The client (Flutter)
+// does not keep it either.
 //
-// Variables de entorno necesarias (configurar con `supabase secrets set`,
-// nunca committear la key):
-//   GEMINI_API_KEY → API key gratuita de https://aistudio.google.com/apikey
+// Environment variables (set them with `supabase secrets set`, never commit
+// the key):
+//   GEMINI_API_KEY → free API key from https://aistudio.google.com/apikey
+//   GEMINI_MODELS  → optional, comma separated models to try in order
+//                    (see ./gemini.ts)
 //
 // Deploy:
 //   supabase functions deploy gemini-image-reader
-//   supabase secrets set GEMINI_API_KEY=tu_api_key
+//   supabase secrets set GEMINI_API_KEY=your_api_key
 
-const GEMINI_MODEL = "gemini-3.6-flash";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+import { generateWithFallback, parseModels } from "./gemini.ts";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -142,7 +143,7 @@ Deno.serve(async (req: Request) => {
       return fail(
         "config_missing",
         500,
-        "Falta configurar GEMINI_API_KEY.",
+        "GEMINI_API_KEY is not set.",
         {},
         "config",
       );
@@ -150,21 +151,16 @@ Deno.serve(async (req: Request) => {
 
     const { image_base64, mime_type } = await req.json();
     if (!image_base64 || typeof image_base64 !== "string") {
-      return fail("missing_image", 400, "Falta image_base64.");
+      return fail("missing_image", 400, "image_base64 is required.");
     }
     context.image_bytes = Math.floor((image_base64.length * 3) / 4);
     context.mime_type =
       typeof mime_type === "string" ? mime_type.slice(0, 50) : "image/jpeg";
 
-    const geminiRes = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        // Sent as a header so it never shows up in a URL (and in any error
-        // message that repeats it).
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
+    const gemini = await generateWithFallback({
+      apiKey,
+      models: parseModels(Deno.env.get("GEMINI_MODELS")),
+      body: {
         contents: [
           {
             parts: [
@@ -179,38 +175,55 @@ Deno.serve(async (req: Request) => {
           },
         ],
         generationConfig: {
-          // La familia Gemini 3 ignora "temperature": el control de
-          // determinismo pasa por responseMimeType (salida JSON forzada) y
-          // por bajar el "thinking" para esta tarea simple de extracción.
+          // Gemini 3 models ignore "temperature": determinism comes from
+          // responseMimeType (forced JSON output) and from lowering the
+          // thinking level for this simple extraction task.
           thinkingConfig: { thinkingLevel: "minimal" },
           responseMimeType: "application/json",
         },
-      }),
+      },
+      onFailure: ({ model, status, errorText }) =>
+        logScanError("gemini_model_failed", {
+          model,
+          gemini_status: status,
+          gemini_body: redact(errorText.slice(0, MAX_LOGGED_DETAIL), apiKey),
+          ...context,
+        }),
     });
+    context.model = gemini.model;
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      const code = codeForGeminiError(geminiRes.status, errText);
+    if (!gemini.response) {
+      const code = codeForGeminiError(gemini.status ?? 0, gemini.errorText);
       return fail(
         "gemini_http_error",
         code === "quota" ? 429 : 502,
-        `Gemini respondió ${geminiRes.status}.`,
+        gemini.status === null
+          ? "Could not reach Gemini."
+          : `Gemini responded ${gemini.status}.`,
         {
-          gemini_status: geminiRes.status,
-          gemini_body: redact(errText.slice(0, MAX_LOGGED_DETAIL), apiKey),
+          gemini_status: gemini.status,
+          gemini_body: redact(gemini.errorText.slice(0, MAX_LOGGED_DETAIL), apiKey),
         },
         code,
       );
     }
+    console.log(
+      JSON.stringify({
+        event: "scan_answered",
+        function: FUNCTION_NAME,
+        model: gemini.model,
+        duration_ms: Date.now() - startedAt,
+      }),
+    );
 
-    const geminiData = await geminiRes.json();
+    const geminiData = await gemini.response.json();
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
 
     if (!rawText) {
       return fail(
         "gemini_empty",
         502,
-        "Gemini no devolvió contenido.",
+        "Gemini returned no content.",
         describeGeminiResponse(geminiData),
         "parse",
       );
@@ -223,18 +236,18 @@ Deno.serve(async (req: Request) => {
       return fail(
         "gemini_parse_error",
         502,
-        "No se pudo interpretar la respuesta del modelo.",
+        "The model response could not be parsed.",
         describeGeminiResponse(geminiData, rawText),
         "parse",
       );
     }
 
-    // image_base64 sale de este scope sin haberse escrito a ningún lado:
-    // no hay llamada a Storage ni insert a ninguna tabla en esta función.
+    // image_base64 leaves this scope without being written anywhere: this
+    // function makes no Storage call and no table insert.
     return jsonResponse(parsed, 200);
   } catch (err) {
     const e = err as Error;
-    return fail("unexpected", 500, "Error inesperado.", {
+    return fail("unexpected", 500, "Unexpected error.", {
       error_name: e?.name ?? null,
       error_message: redact(String(e?.message ?? err).slice(0, MAX_LOGGED_DETAIL), apiKey),
     }, "upstream");

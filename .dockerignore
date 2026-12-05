@@ -1,0 +1,10 @@
+# Host dependencies and build output must never overwrite the ones installed inside the image.
+**/node_modules
+web/dist
+web/coverage
+web/.angular
+.git
+
+# Local secrets and logs must never be baked into image layers.
+**/.env*
+**/*.log

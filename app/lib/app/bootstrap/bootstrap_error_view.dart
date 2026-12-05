@@ -3,12 +3,25 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/buttons/primary_button.dart';
 import '../theme/app_colors.dart';
 
-/// Shown when the app could not start (for example the backend failed to
-/// initialize), so the splash doesn't loop forever with no way out.
+/// Shown when the app could not start (the backend failed to initialize or
+/// can't be reached), so the splash doesn't loop forever with no way out.
 class BootstrapErrorView extends StatelessWidget {
   final VoidCallback onRetry;
 
-  const BootstrapErrorView({super.key, required this.onRetry});
+  final String title;
+  final String? message;
+
+  const BootstrapErrorView({
+    super.key,
+    required this.onRetry,
+    this.title = 'No pudimos iniciar Luma',
+    this.message,
+  });
+
+  const BootstrapErrorView.unavailable({super.key, required this.onRetry})
+      : title = 'No pudimos conectar con Luma',
+        message = 'Revisa tu conexión a internet o inténtalo de nuevo en unos '
+            'minutos.';
 
   @override
   Widget build(BuildContext context) {
@@ -45,16 +58,28 @@ class BootstrapErrorView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
-                    'No pudimos iniciar Luma',
+                  Text(
+                    title,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
                       color: AppColors.authTextPrimary,
                     ),
                   ),
+                  if (message != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.45,
+                        color: AppColors.authTextSecondary,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   PrimaryButton(
                     label: 'Reintentar',

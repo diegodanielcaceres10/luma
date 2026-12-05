@@ -5,9 +5,18 @@ services:
       dockerfile: docker/web/Dockerfile
     container_name: luma-web
     ports:
-      - "4005:4200"
+      - "${WEB_PORT:-4200}:4200"
+    environment:
+      APP_ENV: ${APP_ENV:-local}
     volumes:
       - ./web:/app
       - /app/node_modules
+      - /app/.angular
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4200/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     stdin_open: true
     tty: true

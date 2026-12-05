@@ -9,12 +9,14 @@ import 'package:luma/app/bootstrap/bootstrap_error_view.dart';
 import 'package:luma/app/theme/app_system_ui.dart';
 import 'package:luma/core/config/app_info.dart';
 import 'package:luma/features/home/data/models/version_check_result.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../helpers/fakes.dart';
 
 void main() {
   late List<Completer<void>> backendRuns;
   late VersionCheckResult? version;
+  late Object? versionError;
   late FakeErrorReporter reporter;
   late int appBuilds;
   late bool lastReady;
@@ -23,6 +25,7 @@ void main() {
   setUp(() {
     backendRuns = [];
     version = null;
+    versionError = null;
     reporter = FakeErrorReporter();
     appBuilds = 0;
     lastReady = false;
@@ -33,9 +36,9 @@ void main() {
     return VersionCheckResult(
       status: status,
       message: 'update message',
-      installedVersion: '3.3.0',
-      currentVersion: '3.3.0',
-      minVersion: '3.3.0',
+      installedVersion: '4.0.0',
+      currentVersion: '4.0.0',
+      minVersion: '4.0.0',
     );
   }
 
@@ -47,7 +50,11 @@ void main() {
           backendRuns.add(run);
           return run.future;
         },
-        checkVersion: () async => version,
+        checkVersion: () async {
+          final error = versionError;
+          if (error != null) throw error;
+          return version;
+        },
       ),
       errorReporter: reporter,
       appBuilder: (pendingMessage) {
@@ -124,6 +131,36 @@ void main() {
     expect(reporter.reports, hasLength(1));
     expect(reporter.reports.single.fatal, isFalse);
     expect(reporter.reports.single.error, isA<StateError>());
+  });
+
+  testWidgets(
+      'shows the unavailable view, without reporting, and retries until the '
+      'backend answers', (tester) async {
+    versionError = const FunctionException(status: 0);
+    await tester.pumpWidget(bootstrap());
+    backendRuns.single.complete();
+    await settle(tester);
+
+    expect(find.text('No pudimos conectar con Luma'), findsOneWidget);
+    expect(
+      find.text('Revisa tu conexión a internet o inténtalo de nuevo en unos '
+          'minutos.'),
+      findsOneWidget,
+    );
+    expect(appBuilds, 0);
+    expect(reporter.reports, isEmpty);
+
+    versionError = null;
+    await tester.tap(find.text('Reintentar'));
+    await tester.pump();
+    expect(find.text('splash'), findsOneWidget);
+
+    backendRuns.last.complete();
+    await tester.pump();
+    finishSplash();
+    await settle(tester);
+
+    expect(find.text('app:none'), findsOneWidget);
   });
 
   testWidgets('applies the app status bar style on the splash and error view',
