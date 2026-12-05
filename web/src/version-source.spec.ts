@@ -7,7 +7,7 @@ import { APP_VERSION } from '@core/config/app-version';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/;
 const pubspec = readFileSync(resolve(process.cwd(), '..', 'app/pubspec.yaml'), 'utf8');
-// Flutter appends an optional build number ("3.3.0+12"); the web only shows the release part.
+// Flutter appends an optional build number ("4.0.0+12"); the web only shows the release part.
 const pubspecVersion = /^version:\s*([^\s+#]+)/m.exec(pubspec)?.[1] ?? '';
 
 const templates = (dir: string): string[] =>

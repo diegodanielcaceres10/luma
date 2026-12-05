@@ -36,9 +36,9 @@ void main() {
     return VersionCheckResult(
       status: status,
       message: 'update message',
-      installedVersion: '3.3.0',
-      currentVersion: '3.3.0',
-      minVersion: '3.3.0',
+      installedVersion: '4.0.0',
+      currentVersion: '4.0.0',
+      minVersion: '4.0.0',
     );
   }
 
