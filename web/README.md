@@ -56,8 +56,7 @@ web/
 │   │   ├── core/        # Configuración y servicios globales (analítica, consentimiento, SEO)
 │   │   ├── shared/      # Componentes, directivas y utilidades reutilizables
 │   │   └── features/    # Módulos por funcionalidad: landing y legal
-│   ├── fonts/           # Tipografías autoalojadas
-│   └── *.spec.ts        # Pruebas de reglas del proyecto (CI, estilos, accesibilidad, Docker)
+│   └── fonts/           # Tipografías autoalojadas
 ├── public/              # Archivos estáticos: favicon, imágenes, robots.txt y sitemap.xml
 ├── cypress/             # Pruebas end-to-end
 └── scripts/             # Utilidades de Node usadas por npm y por CI

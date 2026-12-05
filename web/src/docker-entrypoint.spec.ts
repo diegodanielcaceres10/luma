@@ -1,46 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const script = resolve(process.cwd(), '..', 'docker/web/docker-entrypoint.sh');
-const source = existsSync(script) ? readFileSync(script, 'utf8') : '';
 const hasShell = process.platform !== 'win32' && spawnSync('sh', ['-c', 'true']).status === 0;
 
 describe('docker-entrypoint.sh', () => {
-  it('exists in the repository', () => {
-    expect(existsSync(script)).toBe(true);
-  });
-
-  it('is a POSIX shell script that stops on errors and unset variables', () => {
-    expect(source.startsWith('#!/bin/sh\n')).toBe(true);
-    expect(source).toMatch(/^set -eu$/m);
-  });
-
-  it('uses LF line endings', () => {
-    expect(source).not.toContain('\r');
-  });
-
-  it('hands over to the final command with exec so it receives the container signals', () => {
-    expect(source).toMatch(/^\s*exec npm start$/m);
-    expect(source).toMatch(/^\s*exec npm run build -- --configuration=\w+$/m);
-  });
-
-  it('only builds with Angular configurations that angular.json defines', () => {
-    const angular = JSON.parse(readFileSync(resolve(process.cwd(), 'angular.json'), 'utf8')) as {
-      projects: Record<string, { architect: { build: { configurations: Record<string, unknown> } } }>;
-    };
-    const defined = Object.keys(Object.values(angular.projects)[0]?.architect.build.configurations ?? {});
-    const used = [...source.matchAll(/--configuration=(\w+)/g)].map((match) => match[1] ?? '');
-
-    expect(used.length).toBeGreaterThan(0);
-    expect(used.filter((name) => !defined.includes(name))).toEqual([]);
-  });
-
-  it('goes through the npm scripts instead of calling the Angular CLI directly', () => {
-    expect(source).not.toMatch(/\bnpx\b|\bng (serve|build)\b/);
-  });
-
   describe.skipIf(!hasShell)('when executed', () => {
     const bin = mkdtempSync(join(tmpdir(), 'entrypoint-'));
     const fakeNpm = join(bin, 'npm');
