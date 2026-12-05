@@ -37,21 +37,16 @@ describe('repository governance', () => {
       expect(existsSync(resolve(root, templatePath))).toBe(true);
     });
 
-    it('asks for the same checks the pull request pipeline enforces', () => {
+    it('asks for a summary and the type of change', () => {
       const template = read(templatePath);
 
-      expect(template).toContain('npm run lint');
-      expect(template).toContain('npm run test');
-      expect(template).toContain('npm run build');
-      expect(template).toMatch(/web\/package\.json/);
-      expect(template).toMatch(/versi[oó]n/i);
+      expect(template).toMatch(/^## Summary\r?$/m);
+      expect(template).toMatch(/^## Type of change\r?$/m);
+      expect(template).toMatch(/^- \[ \] /m);
     });
 
-    it('has a section to describe the change and a checklist', () => {
-      const template = read(templatePath);
-
-      expect(template).toMatch(/^## .+/m);
-      expect(template).toMatch(/^- \[ \] /m);
+    it('does not repeat the checks the pipeline already enforces', () => {
+      expect(read(templatePath)).not.toMatch(/npm run|Checklist|Lista de verificaci/i);
     });
   });
 });
