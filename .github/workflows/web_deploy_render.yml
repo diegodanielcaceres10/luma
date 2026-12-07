@@ -1,0 +1,69 @@
+name: Web Deploy Render (test)
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "web/**"
+      - ".render/**"
+      - ".github/workflows/web_deploy_render.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-landing
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Check and deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      # The job does not run end-to-end tests.
+      CYPRESS_INSTALL_BINARY: "0"
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test
+
+      # Same build that Render runs: the deploy hook only reports that a deploy
+      # started, so a broken build has to fail here.
+      - name: Build Angular (SSG)
+        run: npm run build -- --configuration production,render
+
+      - name: Trigger Render deploy
+        # A manual run from another branch only checks and builds.
+        if: github.ref == 'refs/heads/development'
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_LANDING_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::Falta el secret RENDER_LANDING_DEPLOY_HOOK_URL (ver README)."
+            exit 1
+          fi
+          curl --fail --silent --show-error --request POST "${DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"

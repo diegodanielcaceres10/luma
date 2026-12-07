@@ -187,6 +187,32 @@ Notas de la versión web:
 - La versión del SDK de Firebase del service worker (10.14.1) está fijada en
   `app/web/firebase-messaging-sw.js`.
 
+## Entorno de desarrollo (Render)
+
+Render aloja los entornos que no son de producción, definidos en
+`.render/render.yaml`. Por ahora incluye solo la landing (`web/`):
+
+- **URL:** https://luma-landing-dev.onrender.com
+- **Rama:** `development`. Para probar cambios, mergealos en esa rama.
+- **Deploy:** workflow **Web Deploy Render (test)**. Cada push a `development`
+  que modifica `web/` ejecuta lint, tests y build, y si pasan pide a Render que
+  publique ese commit. El autodeploy de Render está desactivado.
+- **Build:** configuraciones `production,render` de Angular: igual que
+  producción, pero publicado en la raíz, sin Analytics y con `noindex`.
+
+Alta (una sola vez):
+
+1. En Render → **New** → **Blueprint**, conectá este repositorio, elegí la rama
+   `development` y completá **Blueprint Path** con `.render/render.yaml`.
+2. En el servicio → **Settings** → **Deploy Hook**, copiá la URL.
+3. En GitHub → Settings → Secrets and variables → Actions, creá el secret
+   `RENDER_LANDING_DEPLOY_HOOK_URL` con esa URL.
+4. Si Render asigna otra URL al sitio, actualizá `siteUrl` en
+   `web/src/environments/environment.development.ts`.
+
+El workflow solo confirma que Render recibió el pedido: el resultado del deploy
+se revisa en el panel de Render.
+
 ## Rollback de la web
 
 La web (Angular, `web/`) se publica en GitHub Pages con el workflow

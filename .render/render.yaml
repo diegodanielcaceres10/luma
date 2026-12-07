@@ -1,0 +1,24 @@
+# Render Blueprint: non-production environments only. Production stays on
+# GitHub Pages, Cloudflare Pages and Firebase (see .github/workflows).
+services:
+  - type: web
+    name: luma-landing-dev
+    runtime: static
+    branch: development
+    # Paths below are relative to rootDir.
+    rootDir: web
+    buildCommand: npm ci --include=dev && npm run build -- --configuration production,render
+    staticPublishPath: dist/web/browser
+    # Deploys are triggered by .github/workflows/web_deploy_render.yml.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The build does not run end-to-end tests.
+      - key: CYPRESS_INSTALL_BINARY
+        value: "0"
+    headers:
+      # Keeps the test site out of search results.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex
