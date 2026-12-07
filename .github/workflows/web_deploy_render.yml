@@ -1,4 +1,4 @@
-name: Web Deploy Render (test)
+name: Web Deploy Render
 
 on:
   push:
