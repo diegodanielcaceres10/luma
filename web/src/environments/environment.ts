@@ -1,6 +1,6 @@
 import { Environment } from './environment.model';
 
-/** Default values for local work. Never add secrets. */
+/** Base values, replaced by the file of each build configuration. Never add secrets. */
 export const environment: Environment = {
   production: false,
   siteUrl: 'http://localhost:4200/',

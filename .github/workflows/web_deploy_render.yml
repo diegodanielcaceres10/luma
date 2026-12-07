@@ -54,7 +54,7 @@ jobs:
       # Same build that Render runs: the deploy hook only reports that a deploy
       # started, so a broken build has to fail here.
       - name: Build Angular (SSG)
-        run: npm run build -- --configuration production,render
+        run: npm run build -- --configuration development
 
       - name: Trigger Render deploy
         # A manual run from another branch only checks and builds.

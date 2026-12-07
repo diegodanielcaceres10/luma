@@ -194,11 +194,12 @@ Render aloja los entornos que no son de producción, definidos en
 
 - **URL:** https://luma-landing-dev.onrender.com
 - **Rama:** `development`. Para probar cambios, mergealos en esa rama.
-- **Deploy:** workflow **Web Deploy Render (test)**. Cada push a `development`
+- **Deploy:** workflow **Web Deploy Render**. Cada push a `development`
   que modifica `web/` ejecuta lint, tests y build, y si pasan pide a Render que
   publique ese commit. El autodeploy de Render está desactivado.
-- **Build:** configuraciones `production,render` de Angular: igual que
-  producción, pero publicado en la raíz, sin Analytics y con `noindex`.
+- **Build:** configuración `development` de Angular: sin optimizar y con source
+  maps, publicado en la raíz, sin Analytics y con `noindex`. La misma
+  configuración usan `ng serve` y los tests.
 
 Alta (una sola vez):
 

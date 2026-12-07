@@ -7,7 +7,7 @@ services:
     branch: development
     # Paths below are relative to rootDir.
     rootDir: web
-    buildCommand: npm ci --include=dev && npm run build -- --configuration production,render
+    buildCommand: npm ci --include=dev && npm run build -- --configuration development
     staticPublishPath: dist/web/browser
     # Deploys are triggered by .github/workflows/web_deploy_render.yml.
     autoDeployTrigger: "off"
