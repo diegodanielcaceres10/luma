@@ -20,6 +20,7 @@ class EnvironmentRibbon extends StatelessWidget {
   static String? labelFor(String environment) =>
       switch (environment.trim().toLowerCase()) {
         'production' => null,
+        'local' => 'LOCAL',
         'staging' => 'STAGING',
         'test' => 'TEST',
         _ => 'DEV',

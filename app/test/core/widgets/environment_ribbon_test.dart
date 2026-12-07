@@ -9,7 +9,8 @@ void main() {
       expect(EnvironmentRibbon.labelFor(' Production '), isNull);
     });
 
-    test('names the test and staging environments', () {
+    test('names the local, test and staging environments', () {
+      expect(EnvironmentRibbon.labelFor('local'), 'LOCAL');
       expect(EnvironmentRibbon.labelFor('test'), 'TEST');
       expect(EnvironmentRibbon.labelFor('staging'), 'STAGING');
     });
