@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - development
     paths:
       - "web/**"
       - "app/pubspec.yaml"
@@ -46,11 +47,14 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
+      # Builds with the configuration that the target branch publishes.
       - name: Build Angular (SSG)
-        run: npm run build
+        run: npm run build -- --configuration ${{ github.base_ref == 'main' && 'production' || 'development' }}
 
   version:
     name: Version bump
+    # Only releases to production need a new version.
+    if: github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 

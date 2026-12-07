@@ -7,7 +7,7 @@ import { Environment } from './environment.model';
  */
 export const environment: Environment = {
   production: false,
-  siteUrl: 'https://luma-landing-dev.onrender.com/',
+  siteUrl: 'https://luma-gab4.onrender.com/',
   analytics: {
     // Keeps development visits out of the production reports.
     measurementId: '',

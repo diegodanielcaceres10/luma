@@ -192,7 +192,10 @@ Notas de la versión web:
 Render aloja los entornos que no son de producción, definidos en
 `.render/render.yaml`. Por ahora incluye solo la landing (`web/`):
 
-- **URL:** https://luma-landing-dev.onrender.com
+- **URL:** https://luma-gab4.onrender.com
+- **Pull requests:** los que apuntan a `development` ejecutan lint, tests y
+  build de la web, y los tests de la app, según las carpetas que cambien. La
+  subida de versión solo se exige hacia `main`.
 - **Rama:** `development`. Para probar cambios, mergealos en esa rama.
 - **Deploy:** workflow **Web Deploy Render**. Cada push a `development`
   que modifica `web/` ejecuta lint, tests y build, y si pasan pide a Render que
