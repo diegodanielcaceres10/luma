@@ -7,6 +7,9 @@
 class AppEnv {
   AppEnv._();
 
+  /// `production` hides the environment ribbon; any other value shows it.
+  static const environment = String.fromEnvironment('APP_ENV');
+
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey =
       String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');

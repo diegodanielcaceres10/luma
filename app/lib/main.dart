@@ -10,6 +10,7 @@ import 'core/config/app_env.dart';
 import 'core/config/app_info.dart';
 import 'core/diagnostics/crashlytics_error_reporter.dart';
 import 'core/diagnostics/global_error_handlers.dart';
+import 'core/widgets/layout/environment_ribbon.dart';
 import 'features/home/presentation/screens/update_required_screen.dart';
 
 Future<void> main() async {
@@ -32,16 +33,18 @@ Future<void> main() async {
   // Backend startup and the version check run behind the animated splash (see
   // app/bootstrap/). "outdated_but_usable" reaches LumaApp as a pending
   // message that it shows as a dialog once the first screen is built.
-  runApp(AppBootstrap(
-    initializer: AppInitializer.production(),
-    errorReporter: errorReporter,
-    appBuilder: (pendingUpdateMessage) =>
-        LumaApp(pendingUpdateMessage: pendingUpdateMessage),
-    blockedBuilder: (message) => MaterialApp(
-      title: AppInfo.name,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: UpdateRequiredScreen(message: message),
+  runApp(EnvironmentRibbon(
+    child: AppBootstrap(
+      initializer: AppInitializer.production(),
+      errorReporter: errorReporter,
+      appBuilder: (pendingUpdateMessage) =>
+          LumaApp(pendingUpdateMessage: pendingUpdateMessage),
+      blockedBuilder: (message) => MaterialApp(
+        title: AppInfo.name,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        home: UpdateRequiredScreen(message: message),
+      ),
     ),
   ));
 }

@@ -248,6 +248,9 @@ se compilan dentro de la app con `--dart-define-from-file`.
    `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID` y
    `GOOGLE_IOS_CLIENT_ID`. Para push en la PWA también van las cinco
    variables `FIREBASE_*` (ver "Web (PWA)" en Notificaciones push).
+   `APP_ENV` define la cinta de entorno: con `production` no se muestra; con
+   `test` o `staging` muestra ese nombre; sin valor o con cualquier otro,
+   `DEV`. Los workflows de producción ya envían `production`.
 2. Pasá el archivo en cada comando, desde `app/`:
 
 ```sh
