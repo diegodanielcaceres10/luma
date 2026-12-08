@@ -283,6 +283,20 @@ el resultado y el tiempo total.
 
 La compilación y la ejecución necesitan `app/.env` (ver Configuración).
 
+### App de desarrollo (Android)
+
+Al compilar con `APP_ENV=development`, la app usa el ID `io.luma.app.dev` y el
+nombre "Luma Dev", así que se instala junto a la de producción. Con cualquier
+otro valor mantiene `io.luma.app` y "Luma".
+
+Para compilarla, ese ID tiene que estar registrado (una sola vez):
+
+- En Firebase, como app Android del mismo proyecto, y con el
+  `google-services.json` actualizado en local y en el secret
+  `GOOGLE_SERVICES_JSON_BASE64`.
+- En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
+  clave de firma, en el mismo proyecto que `GOOGLE_WEB_CLIENT_ID`.
+
 ### Crashlytics (Android)
 
 Crashlytics necesita el `google-services.json` de la app Android registrada en

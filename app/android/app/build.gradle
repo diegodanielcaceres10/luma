@@ -9,6 +9,18 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Flutter hands --dart-define values to Gradle as a comma-separated list of
+// base64 "KEY=value" entries.
+def dartDefines = (project.findProperty("dart-defines") ?: "")
+        .split(",")
+        .findAll { it }
+        .collectEntries { entry ->
+            def pair = new String(entry.decodeBase64(), "UTF-8").split("=", 2)
+            [(pair[0]): pair.length > 1 ? pair[1] : ""]
+        }
+// Only APP_ENV=development gets its own ID, so it installs next to production.
+def isDevelopmentApp = dartDefines["APP_ENV"]?.trim()?.toLowerCase() == "development"
+
 def keystorePropertiesFile = rootProject.file("key.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
@@ -40,6 +52,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (isDevelopmentApp) {
+            applicationIdSuffix = ".dev"
+        }
+        manifestPlaceholders["appLabel"] = isDevelopmentApp ? "Luma Dev" : "Luma"
     }
 
     signingConfigs {
