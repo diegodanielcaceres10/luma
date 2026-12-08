@@ -297,6 +297,16 @@ Para compilarla, ese ID tiene que estar registrado (una sola vez):
 - En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
   clave de firma, en el mismo proyecto que `GOOGLE_WEB_CLIENT_ID`.
 
+El workflow **App Release APK (development)** la publica en GitHub Releases
+como pre-release (`vX.Y.Z-dev.N`) con cada push a `development` que modifica
+`app/`, después de ejecutar los tests. Como el repositorio es público,
+cualquiera puede descargarla.
+
+Además de los secrets de firma, Google y Firebase que ya usa producción,
+necesita `DEV_SUPABASE_URL` y `DEV_SUPABASE_PUBLISHABLE_KEY`. En ese proyecto de
+Supabase tienen que estar las migraciones, el login con Google y la función
+`check-app-version` con `CURRENT_APP_VERSION` y `MIN_APP_VERSION`.
+
 ### Crashlytics (Android)
 
 Crashlytics necesita el `google-services.json` de la app Android registrada en
