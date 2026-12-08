@@ -6,7 +6,7 @@ on:
       - development
     paths:
       - "app/**"
-      - ".github/workflows/app_release_apk_development.yml"
+      - ".github/workflows/app_deploy_distribute_github_releases.yml"
   workflow_dispatch:
 
 # Required to create the release and its tag.
@@ -22,6 +22,7 @@ jobs:
     # A manual run from another branch must not publish a development build.
     if: github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
+    environment: development
     timeout-minutes: 45
 
     defaults:
@@ -55,13 +56,13 @@ jobs:
       # project. APP_ENV=development also selects the io.luma.app.dev ID.
       - name: Create .env from secrets
         env:
-          SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Faltan los secrets DEV_SUPABASE_URL o DEV_SUPABASE_PUBLISHABLE_KEY (ver README)."
+            echo "::error::Faltan SUPABASE_URL o SUPABASE_PUBLISHABLE_KEY en el entorno development (ver README)."
             exit 1
           fi
           cat > .env <<EOF

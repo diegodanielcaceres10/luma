@@ -20,7 +20,10 @@ concurrency:
 jobs:
   deploy:
     name: Check and deploy
+    # The development environment only accepts the development branch.
+    if: github.ref == 'refs/heads/development'
     runs-on: ubuntu-24.04
+    environment: development
     timeout-minutes: 20
 
     env:
@@ -57,8 +60,6 @@ jobs:
         run: npm run build -- --configuration development
 
       - name: Trigger Render deploy
-        # A manual run from another branch only checks and builds.
-        if: github.ref == 'refs/heads/development'
         env:
           DEPLOY_HOOK_URL: ${{ secrets.RENDER_LANDING_DEPLOY_HOOK_URL }}
         run: |

@@ -33,6 +33,7 @@ jobs:
   build-and-distribute:
     needs: check-version
     runs-on: ubuntu-latest
+    environment: production
 
     defaults:
       run:

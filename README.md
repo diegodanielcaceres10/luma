@@ -209,13 +209,27 @@ Alta (una sola vez):
 1. En Render → **New** → **Blueprint**, conectá este repositorio, elegí la rama
    `development` y completá **Blueprint Path** con `.render/render.yaml`.
 2. En el servicio → **Settings** → **Deploy Hook**, copiá la URL.
-3. En GitHub → Settings → Secrets and variables → Actions, creá el secret
+3. En GitHub → Settings → Environments → `development`, creá el secret
    `RENDER_LANDING_DEPLOY_HOOK_URL` con esa URL.
 4. Si Render asigna otra URL al sitio, actualizá `siteUrl` en
    `web/src/environments/environment.development.ts`.
 
 El workflow solo confirma que Render recibió el pedido: el resultado del deploy
 se revisa en el panel de Render.
+
+## Secrets de GitHub
+
+Los valores que cambian según el entorno van en Settings → Environments, y cada
+workflow declara cuál usa con `environment:`.
+
+| Dónde | Secrets | Ramas |
+|---|---|---|
+| `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SERVICE_ACCOUNT`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `main` |
+| `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `RENDER_LANDING_DEPLOY_HOOK_URL` | `development` |
+| Repository | Firma (`KEYSTORE_*`, `KEY_*`), `GOOGLE_*` y las variables `FIREBASE_*` de la web | — |
+
+No dejes en Repository un secret con el mismo nombre que uno de entorno: si al
+entorno le falta, GitHub usa ese valor sin avisar.
 
 ## Rollback de la web
 
@@ -297,13 +311,13 @@ Para compilarla, ese ID tiene que estar registrado (una sola vez):
 - En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
   clave de firma, en el mismo proyecto que `GOOGLE_WEB_CLIENT_ID`.
 
-El workflow **App Release APK (development)** la publica en GitHub Releases
+El workflow **App Deploy Distribute GitHub Releases** la publica en GitHub Releases
 como pre-release (`vX.Y.Z-dev.N`) con cada push a `development` que modifica
 `app/`, después de ejecutar los tests. Como el repositorio es público,
 cualquiera puede descargarla.
 
-Además de los secrets de firma, Google y Firebase que ya usa producción,
-necesita `DEV_SUPABASE_URL` y `DEV_SUPABASE_PUBLISHABLE_KEY`. En ese proyecto de
+Usa los secrets de firma y de Google del repositorio, y `SUPABASE_URL` y
+`SUPABASE_PUBLISHABLE_KEY` del entorno `development`. En ese proyecto de
 Supabase tienen que estar las migraciones, el login con Google y la función
 `check-app-version` con `CURRENT_APP_VERSION` y `MIN_APP_VERSION`.
 
