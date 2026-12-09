@@ -224,9 +224,9 @@ workflow declara cuál usa con `environment:`.
 
 | Dónde | Secrets | Ramas |
 |---|---|---|
-| `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SERVICE_ACCOUNT`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `main` |
+| `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `main` |
 | `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `RENDER_LANDING_DEPLOY_HOOK_URL` | `development` |
-| Repository | Firma (`KEYSTORE_*`, `KEY_*`), `GOOGLE_*` y las variables `FIREBASE_*` de la web | — |
+| Repository | Firma (`ANDROID_*`), `GOOGLE_*`, `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64` y las variables `FIREBASE_*` de la web | — |
 
 No dejes en Repository un secret con el mismo nombre que uno de entorno: si al
 entorno le falta, GitHub usa ese valor sin avisar.
@@ -307,7 +307,7 @@ Para compilarla, ese ID tiene que estar registrado (una sola vez):
 
 - En Firebase, como app Android del mismo proyecto, y con el
   `google-services.json` actualizado en local y en el secret
-  `GOOGLE_SERVICES_JSON_BASE64`.
+  `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`.
 - En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
   clave de firma, en el mismo proyecto que `GOOGLE_WEB_CLIENT_ID`.
 
@@ -329,6 +329,6 @@ sin él el build de Android falla:
 
 - **Local:** descargalo desde la consola de Firebase (Configuración del
   proyecto → tu app Android) y guardalo en `app/android/app/google-services.json`.
-- **CI:** guardalo codificado en base64 como secret `GOOGLE_SERVICES_JSON_BASE64`
+- **CI:** guardalo codificado en base64 como secret `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`
   (`base64 -w0 google-services.json` en Linux, `base64 -i google-services.json`
   en macOS). El workflow de distribución lo restaura antes de compilar.

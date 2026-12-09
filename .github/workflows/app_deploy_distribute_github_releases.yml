@@ -74,26 +74,26 @@ jobs:
           EOF
 
       - name: Decode keystore
-        run: echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
       - name: Create google-services.json from secret
         run: |
-          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
+          echo "$FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64" | base64 -d > android/app/google-services.json
           if [ ! -s android/app/google-services.json ]; then
-            echo "::error::Falta el secret GOOGLE_SERVICES_JSON_BASE64 (ver README)."
+            echo "::error::Falta el secret FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64 (ver README)."
             exit 1
           fi
         env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64 }}
 
       - name: Create key.properties
         run: |
           cat > android/key.properties <<EOF
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
           storeFile=release.keystore
           EOF
 
