@@ -259,12 +259,14 @@ Las variables de entorno (Supabase y Google) no se empaquetan como archivo:
 se compilan dentro de la app con `--dart-define-from-file`.
 
 1. Copiá `app/.env.example` a `app/.env` (está en `.gitignore`) y completalo:
-   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID` y
-   `GOOGLE_IOS_CLIENT_ID`. Para push en la PWA también van las cinco
-   variables `FIREBASE_*` (ver "Web (PWA)" en Notificaciones push).
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `GOOGLE_SERVER_CLIENT_ID`. Para
+   push en la PWA también van las cinco variables `FIREBASE_*` (ver "Web (PWA)"
+   en Notificaciones push).
    `APP_ENV` define la cinta de entorno: con `production` no se muestra; con
    `local`, `test` o `staging` muestra ese nombre; sin valor o con cualquier
    otro, `DEV`. Los workflows de producción ya envían `production`.
+   El login nativo con Google está configurado solo para Android; en la web se
+   usa el flujo OAuth de Supabase.
 2. Pasá el archivo en cada comando, desde `app/`:
 
 ```sh

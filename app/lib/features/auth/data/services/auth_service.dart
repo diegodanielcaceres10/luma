@@ -33,10 +33,9 @@ class AuthService {
       return;
     }
 
-    if (defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS) {
+    if (defaultTargetPlatform != TargetPlatform.android) {
       throw const AuthException(
-        'Google native sign-in is only configured for Android and iOS.',
+        'Google native sign-in is only configured for Android.',
       );
     }
 
@@ -79,26 +78,11 @@ class AuthService {
 
   Future<void> _initializeGoogleSignIn() {
     return _googleSignInInitialization ??= _googleSignIn.initialize(
-      clientId: _nativeClientId,
       serverClientId: _requiredEnv(
         AppEnv.googleServerClientId,
         'GOOGLE_SERVER_CLIENT_ID',
       ),
     );
-  }
-
-  String? get _nativeClientId {
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.iOS:
-        return _requiredEnv(AppEnv.googleIosClientId, 'GOOGLE_IOS_CLIENT_ID');
-      case TargetPlatform.android:
-        return null;
-      case TargetPlatform.fuchsia:
-      case TargetPlatform.linux:
-      case TargetPlatform.macOS:
-      case TargetPlatform.windows:
-        return null;
-    }
   }
 
   String _requiredEnv(String rawValue, String key) {
