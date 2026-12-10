@@ -81,8 +81,8 @@ class AuthService {
     return _googleSignInInitialization ??= _googleSignIn.initialize(
       clientId: _nativeClientId,
       serverClientId: _requiredEnv(
-        AppEnv.googleWebClientId,
-        'GOOGLE_WEB_CLIENT_ID',
+        AppEnv.googleServerClientId,
+        'GOOGLE_SERVER_CLIENT_ID',
       ),
     );
   }

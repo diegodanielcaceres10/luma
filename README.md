@@ -259,7 +259,7 @@ Las variables de entorno (Supabase y Google) no se empaquetan como archivo:
 se compilan dentro de la app con `--dart-define-from-file`.
 
 1. Copiá `app/.env.example` a `app/.env` (está en `.gitignore`) y completalo:
-   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID` y
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID` y
    `GOOGLE_IOS_CLIENT_ID`. Para push en la PWA también van las cinco
    variables `FIREBASE_*` (ver "Web (PWA)" en Notificaciones push).
    `APP_ENV` define la cinta de entorno: con `production` no se muestra; con
@@ -309,7 +309,7 @@ Para compilarla, ese ID tiene que estar registrado (una sola vez):
   `google-services.json` actualizado en local y en el secret
   `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`.
 - En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
-  clave de firma, en el mismo proyecto que `GOOGLE_WEB_CLIENT_ID`.
+  clave de firma, en el mismo proyecto que `GOOGLE_SERVER_CLIENT_ID`.
 
 El workflow **App Deploy Distribute GitHub Releases** la publica en GitHub Releases
 como pre-release (`vX.Y.Z-dev.N`) con cada push a `development` que modifica
