@@ -100,16 +100,19 @@ jobs:
       - name: Build signed release APK
         run: flutter build apk --release --dart-define-from-file=.env --build-number="$GITHUB_RUN_NUMBER"
 
-      - name: Publish pre-release
+      # Marked as the latest release with a fixed asset name, so this URL always
+      # serves the newest development build:
+      # https://github.com/<owner>/<repo>/releases/latest/download/luma-dev.apk
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d+ -f1 | tr -d '\r')
           TAG="v${VERSION}-dev.${GITHUB_RUN_NUMBER}"
-          APK="luma-dev-${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          APK="luma-dev.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$APK"
           gh release create "$TAG" "$APK" \
-            --prerelease \
+            --latest \
             --target "$GITHUB_SHA" \
             --title "Luma Dev ${VERSION} (${GITHUB_RUN_NUMBER})" \
             --notes "APK de desarrollo generada desde el commit ${GITHUB_SHA}."

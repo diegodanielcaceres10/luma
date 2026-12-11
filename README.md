@@ -317,9 +317,14 @@ Para compilarla, ese ID tiene que estar registrado (una sola vez):
   que para iniciar sesión en ellos hace falta también esa huella.
 
 El workflow **App Deploy Distribute GitHub Releases** la publica en GitHub Releases
-como pre-release (`vX.Y.Z-dev.N`) con cada push a `development` que modifica
-`app/`, después de ejecutar los tests. Como el repositorio es público,
-cualquiera puede descargarla.
+(`vX.Y.Z-dev.N`, marcada como la última) con cada push a `development` que
+modifica `app/`, después de ejecutar los tests. Como el repositorio es público,
+cualquiera puede descargarla. El archivo siempre se llama `luma-dev.apk`, así
+que este enlace sirve siempre la última compilación:
+
+```text
+https://github.com/diegodanielcaceres10/luma/releases/latest/download/luma-dev.apk
+```
 
 Usa los secrets de firma y de Google del repositorio, y `SUPABASE_URL` y
 `SUPABASE_PUBLISHABLE_KEY` del entorno `development`. En ese proyecto de
