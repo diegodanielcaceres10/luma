@@ -272,7 +272,7 @@ se compilan dentro de la app con `--dart-define-from-file`.
 ```sh
 flutter run -d chrome --web-port=5005 --dart-define-from-file=.env
 flutter build web --dart-define-from-file=.env
-flutter build apk --dart-define-from-file=.env   # o scripts/build_apk.*
+flutter build apk --dart-define-from-file=.env
 ```
 
 Solo van ahí valores públicos por diseño (URL y publishable key de Supabase,
