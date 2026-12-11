@@ -301,9 +301,10 @@ La compilación y la ejecución necesitan `app/.env` (ver Configuración).
 
 ### App de desarrollo (Android)
 
-Al compilar con `APP_ENV=development`, la app usa el ID `io.luma.app.dev` y el
-nombre "Luma Dev", así que se instala junto a la de producción. Con cualquier
-otro valor mantiene `io.luma.app` y "Luma".
+Solo con `APP_ENV=production` la app usa el ID `io.luma.app` y el nombre "Luma".
+Con cualquier otro valor (`development`, `local`, `test`, `staging` o ninguno)
+usa el ID `io.luma.app.dev` y el nombre "Luma Dev", así que se instala junto a
+la de producción.
 
 Para compilarla, ese ID tiene que estar registrado (una sola vez):
 
@@ -311,7 +312,9 @@ Para compilarla, ese ID tiene que estar registrado (una sola vez):
   `google-services.json` actualizado en local y en el secret
   `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`.
 - En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
-  clave de firma, en el mismo proyecto que `GOOGLE_SERVER_CLIENT_ID`.
+  clave de firma, en el mismo proyecto que `GOOGLE_SERVER_CLIENT_ID`. Los
+  builds locales (`scripts/build_apk`) se firman con la clave de depuración, así
+  que para iniciar sesión en ellos hace falta también esa huella.
 
 El workflow **App Deploy Distribute GitHub Releases** la publica en GitHub Releases
 como pre-release (`vX.Y.Z-dev.N`) con cada push a `development` que modifica

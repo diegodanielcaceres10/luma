@@ -53,7 +53,7 @@ jobs:
         run: flutter test
 
       # Public values compiled into the binary, from the development Supabase
-      # project. APP_ENV=development also selects the io.luma.app.dev ID.
+      # project. Any APP_ENV other than production selects the io.luma.app.dev ID.
       - name: Create .env from secrets
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

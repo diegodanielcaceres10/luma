@@ -18,8 +18,10 @@ def dartDefines = (project.findProperty("dart-defines") ?: "")
             def pair = new String(entry.decodeBase64(), "UTF-8").split("=", 2)
             [(pair[0]): pair.length > 1 ? pair[1] : ""]
         }
-// Only APP_ENV=development gets its own ID, so it installs next to production.
-def isDevelopmentApp = dartDefines["APP_ENV"]?.trim()?.toLowerCase() == "development"
+// Same rule as the environment ribbon: only an explicit APP_ENV=production keeps
+// the production ID. Any other value, or none, gets the .dev ID so that it
+// installs next to production.
+def isProductionApp = dartDefines["APP_ENV"]?.trim()?.toLowerCase() == "production"
 
 def keystorePropertiesFile = rootProject.file("key.properties")
 def keystoreProperties = new Properties()
@@ -52,10 +54,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        if (isDevelopmentApp) {
+        if (!isProductionApp) {
             applicationIdSuffix = ".dev"
         }
-        manifestPlaceholders["appLabel"] = isDevelopmentApp ? "Luma Dev" : "Luma"
+        manifestPlaceholders["appLabel"] = isProductionApp ? "Luma" : "Luma Dev"
     }
 
     signingConfigs {
