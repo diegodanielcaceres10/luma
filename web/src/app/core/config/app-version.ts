@@ -6,5 +6,5 @@ import { InjectionToken } from '@angular/core';
  */
 export const APP_VERSION = new InjectionToken<string>('APP_VERSION', {
   providedIn: 'root',
-  factory: () => '4.0.1',
+  factory: () => '4.1.0',
 });
