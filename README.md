@@ -189,8 +189,9 @@ Notas de la versión web:
 
 ## Entorno de desarrollo (Render)
 
-Render aloja los entornos que no son de producción, definidos en
-`.render/render.yaml`. Por ahora incluye solo la landing (`web/`):
+Render aloja la landing de desarrollo (`web/`), definida en
+`.render/render.yaml`. La PWA de desarrollo está en Cloudflare Pages (ver más
+abajo).
 
 - **URL:** https://luma-gab4.onrender.com
 - **Pull requests:** los que apuntan a `development` ejecutan lint, tests y
@@ -217,6 +218,35 @@ Alta (una sola vez):
 El workflow solo confirma que Render recibió el pedido: el resultado del deploy
 se revisa en el panel de Render.
 
+## PWA de desarrollo (Cloudflare Pages)
+
+La PWA de desarrollo se publica como *preview* del mismo proyecto de Cloudflare
+Pages que producción (`luma`), sin crear otro proyecto ni otra rama:
+
+- **URL:** https://development.luma.pages.dev
+- **Deploy:** workflow **PWA Deploy Cloudflare Pages Development**. Cada push a
+  `development` que modifica `app/` ejecuta los tests, compila la PWA y la
+  publica con `--branch=development`. Cualquier rama distinta de la de
+  producción (`main`) se publica como preview, así que este workflow no puede
+  pisar producción.
+- **Entorno:** `APP_ENV=development` (cinta DEV) y la base Supabase de
+  desarrollo. No incluye notificaciones push: no lee las variables
+  `FIREBASE_WEB_*`.
+- **Indexado:** Cloudflare envía `X-Robots-Tag: noindex` en todas las previews.
+
+Alta (una sola vez):
+
+1. En GitHub → Settings → Environments → `development`, cargá
+   `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` (permiso Account → Cloudflare
+   Pages → Edit). GitHub no muestra el token de `production`, así que creá otro
+   igual: el permiso de Pages es de toda la cuenta, no de un proyecto.
+2. En Supabase de desarrollo → Authentication → URL Configuration → **Redirect
+   URLs**, agregá `https://development.luma.pages.dev`. Sin eso, el login con
+   Google no vuelve a la PWA.
+3. Opcional: en Cloudflare → Workers & Pages → `luma` → Settings → General,
+   activá la política de acceso de las previews para limitarlas a tu cuenta. No
+   protege la URL de producción.
+
 ## Secrets de GitHub
 
 Los valores que cambian según el entorno van en Settings → Environments, y cada
@@ -225,7 +255,7 @@ workflow declara cuál usa con `environment:`.
 | Dónde | Secrets | Ramas |
 |---|---|---|
 | `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `main` |
-| `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `RENDER_LANDING_DEPLOY_HOOK_URL` | `development` |
+| `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID`, `RENDER_LANDING_DEPLOY_HOOK_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `development` |
 | Repository | Firma (`ANDROID_*`), `GOOGLE_*`, `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64` y las variables `FIREBASE_*` de la web | — |
 
 No dejes en Repository un secret con el mismo nombre que uno de entorno: si al
