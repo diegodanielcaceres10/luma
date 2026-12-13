@@ -223,7 +223,8 @@ se revisa en el panel de Render.
 La PWA de desarrollo se publica como *preview* del mismo proyecto de Cloudflare
 Pages que producción (`luma`), sin crear otro proyecto ni otra rama:
 
-- **URL:** https://development.luma.pages.dev
+- **URL:** https://development.luma-e16.pages.dev (el dominio de `luma` lleva un
+  sufijo propio de la cuenta; si cambia, copialo desde el panel de Cloudflare)
 - **Deploy:** workflow **PWA Deploy Cloudflare Pages Development**. Cada push a
   `development` que modifica `app/` ejecuta los tests, compila la PWA y la
   publica con `--branch=development`. Cualquier rama distinta de la de
@@ -236,13 +237,14 @@ Pages que producción (`luma`), sin crear otro proyecto ni otra rama:
 
 Alta (una sola vez):
 
-1. En GitHub → Settings → Environments → `development`, cargá
-   `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` (permiso Account → Cloudflare
-   Pages → Edit). GitHub no muestra el token de `production`, así que creá otro
-   igual: el permiso de Pages es de toda la cuenta, no de un proyecto.
+1. En GitHub → Settings → Secrets and variables → Actions, cargá como secrets de
+   Repository `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` (permiso Account →
+   Cloudflare Pages → Edit). Los usan las dos PWA, la de producción y la de
+   desarrollo, y el permiso de Pages es de toda la cuenta, no de un proyecto.
 2. En Supabase de desarrollo → Authentication → URL Configuration → **Redirect
-   URLs**, agregá `https://development.luma.pages.dev`. Sin eso, el login con
-   Google no vuelve a la PWA.
+   URLs**, agregá `https://development.luma-e16.pages.dev/**`. Sin eso, Supabase
+   ignora el destino que envía la app y manda al usuario a **Site URL**; si esa
+   URL no es la de la PWA, el login con Google termina en otra página.
 3. Opcional: en Cloudflare → Workers & Pages → `luma` → Settings → General,
    activá la política de acceso de las previews para limitarlas a tu cuenta. No
    protege la URL de producción.
@@ -254,9 +256,18 @@ workflow declara cuál usa con `environment:`.
 
 | Dónde | Secrets | Ramas |
 |---|---|---|
-| `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `main` |
-| `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID`, `RENDER_LANDING_DEPLOY_HOOK_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `development` |
-| Repository | Firma (`ANDROID_*`), `GOOGLE_*`, `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64` y las variables `FIREBASE_*` de la web | — |
+| `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT` | `main` |
+| `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID`, `RENDER_LANDING_DEPLOY_HOOK_URL` | `development` |
+| Repository | Firma de Android (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` y las variables `FIREBASE_*` de la web (`FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_VAPID_KEY`) | — |
+
+Criterio: va en Repository lo que usan los dos entornos (la firma y el
+`google-services.json` de las dos APK, Cloudflare en las dos PWA) y los valores
+públicos de la web de Firebase, que comparte un único proyecto. Va en un entorno
+lo que cambia entre producción y desarrollo, o una credencial que solo usa uno.
+
+`FIREBASE_SERVICE_ACCOUNT` es una credencial con acceso administrativo: tenela
+únicamente en `production`, donde solo la leen los jobs que corren en `main`. Un
+secret de Repository lo puede leer cualquier workflow del repositorio.
 
 No dejes en Repository un secret con el mismo nombre que uno de entorno: si al
 entorno le falta, GitHub usa ese valor sin avisar.
