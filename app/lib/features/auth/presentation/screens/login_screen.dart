@@ -57,7 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // A SnackBar (instead of a native toast) so the user can copy the full text.
+  // A SnackBar (instead of a native toast) so the user can dismiss it manually.
   void _showErrorToast(String message) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -68,6 +68,8 @@ class _LoginScreenState extends State<LoginScreen> {
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF1E2922),
         elevation: 6,
+        showCloseIcon: true,
+        closeIconColor: AppColors.authAccent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: const BorderSide(
@@ -94,11 +96,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
-        ),
-        action: SnackBarAction(
-          label: 'Copiar',
-          textColor: AppColors.authAccent,
-          onPressed: () => Clipboard.setData(ClipboardData(text: message)),
         ),
       ),
     );

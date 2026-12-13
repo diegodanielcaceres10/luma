@@ -10,9 +10,9 @@ void main() {
     return VersionCheckResult(
       status: status,
       message: 'message for $status',
-      installedVersion: '4.0.1',
-      currentVersion: '4.0.1',
-      minVersion: '4.0.1',
+      installedVersion: '4.1.0',
+      currentVersion: '4.1.0',
+      minVersion: '4.1.0',
     );
   }
 

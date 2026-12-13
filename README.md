@@ -187,6 +187,80 @@ Notas de la versión web:
 - La versión del SDK de Firebase del service worker (10.14.1) está fijada en
   `app/web/firebase-messaging-sw.js`.
 
+## Entorno de desarrollo (Render)
+
+Render aloja la landing de desarrollo (`web/`), definida en
+`.render/render.yaml`. La PWA de desarrollo está en Cloudflare Pages (ver más
+abajo).
+
+- **URL:** https://luma-gab4.onrender.com
+- **Pull requests:** los que apuntan a `development` ejecutan lint, tests y
+  build de la web, y los tests de la app, según las carpetas que cambien. La
+  subida de versión solo se exige hacia `main`.
+- **Rama:** `development`. Para probar cambios, mergealos en esa rama.
+- **Deploy:** workflow **Web Deploy Render**. Cada push a `development`
+  que modifica `web/` ejecuta lint, tests y build, y si pasan pide a Render que
+  publique ese commit. El autodeploy de Render está desactivado.
+- **Build:** configuración `development` de Angular: sin optimizar y con source
+  maps, publicado en la raíz, sin Analytics y con `noindex`. La misma
+  configuración usan `ng serve` y los tests.
+
+Alta (una sola vez):
+
+1. En Render → **New** → **Blueprint**, conectá este repositorio, elegí la rama
+   `development` y completá **Blueprint Path** con `.render/render.yaml`.
+2. En el servicio → **Settings** → **Deploy Hook**, copiá la URL.
+3. En GitHub → Settings → Environments → `development`, creá el secret
+   `RENDER_LANDING_DEPLOY_HOOK_URL` con esa URL.
+4. Si Render asigna otra URL al sitio, actualizá `siteUrl` en
+   `web/src/environments/environment.development.ts`.
+
+El workflow solo confirma que Render recibió el pedido: el resultado del deploy
+se revisa en el panel de Render.
+
+## PWA de desarrollo (Cloudflare Pages)
+
+La PWA de desarrollo se publica como *preview* del mismo proyecto de Cloudflare
+Pages que producción (`luma`), sin crear otro proyecto ni otra rama:
+
+- **URL:** https://development.luma.pages.dev
+- **Deploy:** workflow **PWA Deploy Cloudflare Pages Development**. Cada push a
+  `development` que modifica `app/` ejecuta los tests, compila la PWA y la
+  publica con `--branch=development`. Cualquier rama distinta de la de
+  producción (`main`) se publica como preview, así que este workflow no puede
+  pisar producción.
+- **Entorno:** `APP_ENV=development` (cinta DEV) y la base Supabase de
+  desarrollo. No incluye notificaciones push: no lee las variables
+  `FIREBASE_WEB_*`.
+- **Indexado:** Cloudflare envía `X-Robots-Tag: noindex` en todas las previews.
+
+Alta (una sola vez):
+
+1. En GitHub → Settings → Environments → `development`, cargá
+   `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` (permiso Account → Cloudflare
+   Pages → Edit). GitHub no muestra el token de `production`, así que creá otro
+   igual: el permiso de Pages es de toda la cuenta, no de un proyecto.
+2. En Supabase de desarrollo → Authentication → URL Configuration → **Redirect
+   URLs**, agregá `https://development.luma.pages.dev`. Sin eso, el login con
+   Google no vuelve a la PWA.
+3. Opcional: en Cloudflare → Workers & Pages → `luma` → Settings → General,
+   activá la política de acceso de las previews para limitarlas a tu cuenta. No
+   protege la URL de producción.
+
+## Secrets de GitHub
+
+Los valores que cambian según el entorno van en Settings → Environments, y cada
+workflow declara cuál usa con `environment:`.
+
+| Dónde | Secrets | Ramas |
+|---|---|---|
+| `production` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `main` |
+| `development` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_SERVER_CLIENT_ID`, `RENDER_LANDING_DEPLOY_HOOK_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `development` |
+| Repository | Firma (`ANDROID_*`), `GOOGLE_*`, `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64` y las variables `FIREBASE_*` de la web | — |
+
+No dejes en Repository un secret con el mismo nombre que uno de entorno: si al
+entorno le falta, GitHub usa ese valor sin avisar.
+
 ## Rollback de la web
 
 La web (Angular, `web/`) se publica en GitHub Pages con el workflow
@@ -215,15 +289,20 @@ Las variables de entorno (Supabase y Google) no se empaquetan como archivo:
 se compilan dentro de la app con `--dart-define-from-file`.
 
 1. Copiá `app/.env.example` a `app/.env` (está en `.gitignore`) y completalo:
-   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID` y
-   `GOOGLE_IOS_CLIENT_ID`. Para push en la PWA también van las cinco
-   variables `FIREBASE_*` (ver "Web (PWA)" en Notificaciones push).
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `GOOGLE_SERVER_CLIENT_ID`. Para
+   push en la PWA también van las cinco variables `FIREBASE_*` (ver "Web (PWA)"
+   en Notificaciones push).
+   `APP_ENV` define la cinta de entorno: con `production` no se muestra; con
+   `local`, `test` o `staging` muestra ese nombre; sin valor o con cualquier
+   otro, `DEV`. Los workflows de producción ya envían `production`.
+   El login nativo con Google está configurado solo para Android; en la web se
+   usa el flujo OAuth de Supabase.
 2. Pasá el archivo en cada comando, desde `app/`:
 
 ```sh
 flutter run -d chrome --web-port=5005 --dart-define-from-file=.env
 flutter build web --dart-define-from-file=.env
-flutter build apk --dart-define-from-file=.env   # o scripts/build_apk.*
+flutter build apk --dart-define-from-file=.env
 ```
 
 Solo van ahí valores públicos por diseño (URL y publishable key de Supabase,
@@ -250,6 +329,38 @@ el resultado y el tiempo total.
 
 La compilación y la ejecución necesitan `app/.env` (ver Configuración).
 
+### App de desarrollo (Android)
+
+Solo con `APP_ENV=production` la app usa el ID `io.luma.app` y el nombre "Luma".
+Con cualquier otro valor (`development`, `local`, `test`, `staging` o ninguno)
+usa el ID `io.luma.app.dev` y el nombre "Luma Dev", así que se instala junto a
+la de producción.
+
+Para compilarla, ese ID tiene que estar registrado (una sola vez):
+
+- En Firebase, como app Android del mismo proyecto, y con el
+  `google-services.json` actualizado en local y en el secret
+  `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`.
+- En Google Cloud, como cliente OAuth de Android con la huella SHA-1 de la
+  clave de firma, en el mismo proyecto que `GOOGLE_SERVER_CLIENT_ID`. Los
+  builds locales (`scripts/build_apk`) se firman con la clave de depuración, así
+  que para iniciar sesión en ellos hace falta también esa huella.
+
+El workflow **App Deploy Distribute GitHub Releases** la publica en GitHub Releases
+(`vX.Y.Z-dev.N`, marcada como la última) con cada push a `development` que
+modifica `app/`, después de ejecutar los tests. Como el repositorio es público,
+cualquiera puede descargarla. El archivo siempre se llama `luma-dev.apk`, así
+que este enlace sirve siempre la última compilación:
+
+```text
+https://github.com/diegodanielcaceres10/luma/releases/latest/download/luma-dev.apk
+```
+
+Usa los secrets de firma y de Google del repositorio, y `SUPABASE_URL` y
+`SUPABASE_PUBLISHABLE_KEY` del entorno `development`. En ese proyecto de
+Supabase tienen que estar las migraciones, el login con Google y la función
+`check-app-version` con `CURRENT_APP_VERSION` y `MIN_APP_VERSION`.
+
 ### Crashlytics (Android)
 
 Crashlytics necesita el `google-services.json` de la app Android registrada en
@@ -258,6 +369,6 @@ sin él el build de Android falla:
 
 - **Local:** descargalo desde la consola de Firebase (Configuración del
   proyecto → tu app Android) y guardalo en `app/android/app/google-services.json`.
-- **CI:** guardalo codificado en base64 como secret `GOOGLE_SERVICES_JSON_BASE64`
+- **CI:** guardalo codificado en base64 como secret `FIREBASE_ANDROID_GOOGLE_SERVICES_BASE64`
   (`base64 -w0 google-services.json` en Linux, `base64 -i google-services.json`
   en macOS). El workflow de distribución lo restaura antes de compilar.

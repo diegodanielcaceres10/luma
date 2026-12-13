@@ -7,13 +7,14 @@
 class AppEnv {
   AppEnv._();
 
+  /// `production` hides the environment ribbon; any other value shows it.
+  static const environment = String.fromEnvironment('APP_ENV');
+
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey =
       String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  static const googleWebClientId =
-      String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
-  static const googleIosClientId =
-      String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+  static const googleServerClientId =
+      String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
   // Firebase web app, only needed for push on the PWA. The same values are
   // injected into the service worker at build time.
