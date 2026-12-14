@@ -15,7 +15,8 @@
 //     "message": "..."
 //   }
 //
-// `message` is shown to the user by the app.
+// The app picks its own text from `status`. `message` is kept for app versions
+// that still show it (and require the field to read the response).
 //
 // Rules (installed = received version):
 //   1. installed >= current_version        -> "updated"             (up to date)
@@ -96,13 +97,15 @@ Deno.serve(async (req: Request) => {
 
     if (compareVersions(version, currentVersion) >= 0) {
       status = "updated";
-      message = "The app is up to date.";
+      message = "La app está actualizada.";
     } else if (compareVersions(version, minVersion) >= 0) {
       status = "outdated_but_usable";
-      message = "A new version is available. Updating is recommended.";
+      message = "Hay una nueva versión disponible. Te recomendamos actualizar.";
     } else {
       status = "blocked";
-      message = "This version is no longer supported. Update to continue.";
+      message =
+        "Esta versión de la app ya no está disponible.\n" +
+        "Comunicate con el administrador para conseguir la versión actualizada.";
     }
 
     return jsonResponse(
