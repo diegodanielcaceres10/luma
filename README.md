@@ -87,7 +87,7 @@ Un job de `pg_cron` invoca una vez por día, a las 12:00 GMT, la Edge Function
 `{"force": true}`. La función envía por FCM a los dispositivos de
 `device_tokens`: facturas que vencen hoy, facturas del mes sin cargar y cuentas
 con 5 días o más sin actualizar. La fecha de referencia se calcula en
-`NOTIFY_TIMEZONE`. La consulta es `notifications_due`
+`Europe/Madrid`. La consulta es `notifications_due`
 (`V003__push_notifications.sql`) y solo la puede ejecutar `service_role`.
 
 El horario es fijo en GMT, así que la hora local de llegada cambia con el
@@ -106,7 +106,7 @@ Puesta en marcha (una sola vez):
 
 ```sh
 supabase secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)" \
-  CRON_SECRET=<secreto> NOTIFY_TIMEZONE=Europe/Madrid NOTIFY_HOUR=9
+  CRON_SECRET=<secreto>
 supabase functions deploy send-daily-notifications --no-verify-jwt
 ```
 
@@ -143,9 +143,9 @@ Notas:
   sin servidor (por ejemplo con el proyecto pausado) no llega ninguno.
 - Con la app abierta en Android, el sistema no muestra el push por sí solo: la
   app lo muestra como una notificación local.
-- `NOTIFY_HOUR` solo se aplica a las llamadas sin `force`: una llamada manual
-  con el body vacío envía únicamente si la hora local coincide. El job diario
-  manda `force` y no depende de ese valor.
+- Una llamada manual sin `force` (body vacío) envía únicamente si en
+  `Europe/Madrid` son las 9. El job diario manda `force` y no depende de la
+  hora. La zona y la hora son constantes en `index.ts`.
 - Si la corrida diaria falla, no se reintenta hasta el día siguiente.
 - Los tokens que FCM informa como inválidos se borran de `device_tokens`; el
   resto de los errores no borra nada.

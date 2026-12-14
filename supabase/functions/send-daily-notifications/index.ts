@@ -4,8 +4,8 @@
 //
 // A pg_cron job invokes it once a day (12:00 GMT) with `force: true`, so the
 // delivery does not depend on the local time. The function computes the local
-// date in NOTIFY_TIMEZONE. Without `force`, it only sends when the local hour
-// matches NOTIFY_HOUR (this protects manual calls with an empty body).
+// date in Europe/Madrid. Without `force`, it only sends when the local hour
+// matches NOTIFY_HOUR, 9 (this protects manual calls with an empty body).
 //
 // Request (POST), `x-cron-secret` header required. Optional body:
 //   { "force": true }    -> sends even if it is not NOTIFY_HOUR (used by the cron)
@@ -23,15 +23,11 @@
 // values):
 //   FCM_SERVICE_ACCOUNT → full JSON of the Firebase service account
 //   CRON_SECRET         → secret shared with the pg_cron job
-//   NOTIFY_TIMEZONE     → IANA time zone of the local date (default
-//                         "Europe/Madrid")
-//   NOTIFY_HOUR         → local hour 0-23, only checked without `force`
-//                         (default 9)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
 //
 // Deploy (no JWT verification: authentication is x-cron-secret):
 //   supabase secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)" \
-//     CRON_SECRET=<secret> NOTIFY_TIMEZONE=Europe/Madrid NOTIFY_HOUR=9
+//     CRON_SECRET=<secret>
 //   supabase functions deploy send-daily-notifications --no-verify-jwt
 //
 // Manual test:
@@ -61,13 +57,16 @@ import {
   type DueNotification,
   isDeadToken,
   localDateTime,
-  parseNotifyHour,
   type ServiceAccount,
   shouldRun,
   signServiceAccountJwt,
   timingSafeEqual,
 } from "./lib.ts";
 
+// IANA time zone of the local date.
+const NOTIFY_TIMEZONE = "Europe/Madrid";
+// Local hour (0-23), only checked without `force`.
+const NOTIFY_HOUR = 9;
 const SEND_CONCURRENCY = 10;
 const DELETE_BATCH_SIZE = 20;
 const PROBABLE_ROW_LIMIT = 1000;
@@ -206,18 +205,11 @@ Deno.serve(async (req: Request) => {
       throw new ConfigError("Supabase environment is not available");
     }
     const serviceAccount = readServiceAccount(Deno.env.get("FCM_SERVICE_ACCOUNT"));
-    const notifyHour = parseNotifyHour(Deno.env.get("NOTIFY_HOUR") || undefined);
-    const timeZone = Deno.env.get("NOTIFY_TIMEZONE") || "Europe/Madrid";
 
     const now = new Date();
-    let local: { date: string; hour: number };
-    try {
-      local = localDateTime(now, timeZone);
-    } catch {
-      throw new ConfigError(`NOTIFY_TIMEZONE is not valid: "${timeZone}"`);
-    }
+    const local = localDateTime(now, NOTIFY_TIMEZONE);
 
-    if (!shouldRun(local.hour, notifyHour, force)) {
+    if (!shouldRun(local.hour, NOTIFY_HOUR, force)) {
       return json({
         skipped: "not_notify_hour",
         local_date: local.date,
@@ -232,7 +224,7 @@ Deno.serve(async (req: Request) => {
         Authorization: `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ p_today: local.date, p_timezone: timeZone }),
+      body: JSON.stringify({ p_today: local.date, p_timezone: NOTIFY_TIMEZONE }),
     });
     if (!rpc.ok) {
       await rpc.body?.cancel();
