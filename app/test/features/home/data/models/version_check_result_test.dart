@@ -3,13 +3,7 @@ import 'package:luma/features/home/data/models/version_check_result.dart';
 
 void main() {
   VersionCheckResult fromStatus(String status) {
-    return VersionCheckResult.fromMap({
-      'status': status,
-      'message': 'Server text',
-      'installed_version': '4.1.0',
-      'current_version': '4.2.0',
-      'min_version': '4.0.0',
-    });
+    return VersionCheckResult.fromMap({'status': status});
   }
 
   test('uses the app text when the version is blocked', () {
@@ -32,15 +26,13 @@ void main() {
     expect(fromStatus('updated').message, 'La app está actualizada.');
   });
 
-  test('parses a response without a message', () {
+  test('ignores any other field sent by the server', () {
     final result = VersionCheckResult.fromMap({
       'status': 'blocked',
-      'installed_version': '4.1.0',
-      'current_version': '4.2.0',
-      'min_version': '4.0.0',
+      'message': 'Server text',
     });
 
-    expect(result.status, VersionCheckStatus.blocked);
+    expect(result.message, fromStatus('blocked').message);
   });
 
   test('throws on an unknown status', () {

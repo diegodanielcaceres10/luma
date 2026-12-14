@@ -33,12 +33,7 @@ void main() {
   });
 
   VersionCheckResult versionResult(VersionCheckStatus status) {
-    return VersionCheckResult(
-      status: status,
-      installedVersion: '4.1.0',
-      currentVersion: '4.1.0',
-      minVersion: '4.1.0',
-    );
+    return VersionCheckResult(status: status);
   }
 
   Widget bootstrap() {

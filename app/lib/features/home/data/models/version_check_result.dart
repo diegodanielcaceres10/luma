@@ -2,19 +2,10 @@ enum VersionCheckStatus { updated, outdatedButUsable, blocked }
 
 class VersionCheckResult {
   final VersionCheckStatus status;
-  final String installedVersion;
-  final String currentVersion;
-  final String minVersion;
 
-  const VersionCheckResult({
-    required this.status,
-    required this.installedVersion,
-    required this.currentVersion,
-    required this.minVersion,
-  });
+  const VersionCheckResult({required this.status});
 
-  /// Text shown to the user. It depends only on [status]: the `message` sent by
-  /// the Edge Function is there for older versions of the app.
+  /// Text shown to the user for [status].
   String get message => switch (status) {
         VersionCheckStatus.updated => 'La app está actualizada.',
         VersionCheckStatus.outdatedButUsable =>
@@ -28,9 +19,6 @@ class VersionCheckResult {
   factory VersionCheckResult.fromMap(Map<String, dynamic> map) {
     return VersionCheckResult(
       status: _statusFromString(map['status'] as String),
-      installedVersion: map['installed_version'] as String,
-      currentVersion: map['current_version'] as String,
-      minVersion: map['min_version'] as String,
     );
   }
 

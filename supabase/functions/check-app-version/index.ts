@@ -7,16 +7,9 @@
 //   { "version": "1.0.1" }
 //
 // Response (200):
-//   {
-//     "status": "updated" | "outdated_but_usable" | "blocked",
-//     "installed_version": "1.0.1",
-//     "current_version": "1.1.0",
-//     "min_version": "1.0.0",
-//     "message": "..."
-//   }
+//   { "status": "updated" | "outdated_but_usable" | "blocked" }
 //
-// The app picks its own text from `status`. `message` is kept for app versions
-// that still show it (and require the field to read the response).
+// The app chooses the text it shows from `status`.
 //
 // Rules (installed = received version):
 //   1. installed >= current_version        -> "updated"             (up to date)
@@ -93,31 +86,16 @@ Deno.serve(async (req: Request) => {
     }
 
     let status: Status;
-    let message: string;
 
     if (compareVersions(version, currentVersion) >= 0) {
       status = "updated";
-      message = "La app está actualizada.";
     } else if (compareVersions(version, minVersion) >= 0) {
       status = "outdated_but_usable";
-      message = "Hay una nueva versión disponible. Te recomendamos actualizar.";
     } else {
       status = "blocked";
-      message =
-        "Esta versión de la app ya no está disponible.\n" +
-        "Comunicate con el administrador para conseguir la versión actualizada.";
     }
 
-    return jsonResponse(
-      {
-        status,
-        installed_version: version,
-        current_version: currentVersion,
-        min_version: minVersion,
-        message,
-      },
-      200,
-    );
+    return jsonResponse({ status }, 200);
   } catch (err) {
     return jsonResponse({ error: `Unexpected error: ${(err as Error).message}` }, 500);
   }
