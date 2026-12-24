@@ -85,11 +85,14 @@ supabase functions deploy gemini-statement-reader
 Un job de `pg_cron` invoca una vez por día, a las 12:00 GMT, la Edge Function
 `send-daily-notifications` (`supabase/functions/send-daily-notifications`) con
 `{"force": true}`. La función envía por FCM a los dispositivos de
-`device_tokens`: facturas que vencen hoy, facturas del mes sin cargar y cuentas
-con 5 días o más sin actualizar (un solo aviso por usuario con todas ellas). La
-fecha de referencia se calcula en `Europe/Madrid`. La consulta es
-`notifications_due` (`V004__group_stale_account_notifications.sql`) y solo la
-puede ejecutar `service_role`.
+`device_tokens`: facturas que vencen hoy, facturas del mes sin cargar, cuentas
+con 5 días o más sin actualizar y vencidas sin resolver (facturas pendientes y
+servicios del mes sin factura). Las cuentas y las vencidas llegan agrupadas en un
+aviso por usuario; el de vencidas se repite a diario hasta resolverlas. Los
+servicios sin factura solo se revisan en el mes en curso. La fecha de referencia
+se calcula en `Europe/Madrid`. La consulta es `notifications_due`
+(`V005__overdue_invoice_notifications.sql`) y solo la puede ejecutar
+`service_role`.
 
 El horario es fijo en GMT, así que la hora local de llegada cambia con el
 horario de verano: 13:00 (invierno) o 14:00 (verano) en España, y 09:00 en
@@ -98,8 +101,8 @@ revisar este esquema.
 
 Puesta en marcha (una sola vez):
 
-1. Aplicá `V002`, `V003` y `V004` en Supabase y habilitá las extensiones
-   `pg_cron` y `pg_net`.
+1. Aplicá `V002` a `V005` en Supabase y habilitá las extensiones `pg_cron` y
+   `pg_net`.
 2. En Firebase, generá una clave de cuenta de servicio (Configuración del
    proyecto → Cuentas de servicio) y guardala fuera del repo.
 3. Configurá los secrets y desplegá la función (sin verificación de JWT; la
