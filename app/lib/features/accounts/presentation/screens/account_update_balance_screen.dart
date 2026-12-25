@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/app_clock.dart';
-import '../../../../core/utils/currency_format.dart';
 import '../../../../core/utils/month_range.dart';
 import '../../../../core/widgets/dialogs/confirm_dialog.dart';
 import '../../../../core/widgets/buttons/primary_button.dart';
@@ -19,6 +18,7 @@ import '../widgets/balance_comparison_card.dart';
 import '../widgets/movements_summary_card.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
+import '../widgets/remainder_hint.dart';
 
 class AccountUpdateBalanceScreen extends StatefulWidget {
   final Account? account;
@@ -298,22 +298,10 @@ class _AccountUpdateBalanceScreenState
           existingTransactions: widget.transactionViewModel.allTransactions,
           helperText: remainder == null
               ? null
-              : Text(
-                  !_uncontrolledExpensesEnabled &&
-                          remainder.abs() >= kRemainderEpsilon
-                      ? 'Los gastos no controlados están desactivados. '
-                          'Cargá movimientos para justificar toda la diferencia.'
-                      : remainder == 0
-                          ? 'Ya justificaste toda la diferencia.'
-                          : 'Todavía falta justificar '
-                              '${remainder > 0 ? '+' : ''}'
-                              '${formatCurrency(remainder, currency)}.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: remainder == 0
-                        ? AppColors.authAccent
-                        : AppColors.authTextSecondary,
-                  ),
+              : RemainderHint(
+                  remainder: remainder,
+                  currency: currency,
+                  uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
                 ),
         );
       case 2:

@@ -18,6 +18,7 @@ import '../widgets/balance_comparison_card.dart';
 import '../widgets/opening_summary_card.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
+import '../widgets/remainder_hint.dart';
 
 /// Wizard to start a new month for one account that has no opening balance
 /// yet. Reached from the Dashboard's per-account notice.
@@ -561,22 +562,10 @@ class _AccountMonthlyBalanceScreenState
           existingTransactions: widget.transactionViewModel.allTransactions,
           helperText: remainder == null
               ? null
-              : Text(
-                  !_uncontrolledExpensesEnabled &&
-                          remainder.abs() >= kRemainderEpsilon
-                      ? 'Los gastos no controlados están desactivados. '
-                          'Cargá movimientos para justificar toda la diferencia.'
-                      : remainder == 0
-                          ? 'Ya justificaste toda la diferencia.'
-                          : 'Todavía falta justificar '
-                              '${remainder > 0 ? '+' : ''}'
-                              '${formatCurrency(remainder, currency)}.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: remainder == 0
-                        ? AppColors.authAccent
-                        : AppColors.authTextSecondary,
-                  ),
+              : RemainderHint(
+                  remainder: remainder,
+                  currency: currency,
+                  uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
                 ),
         );
       default:

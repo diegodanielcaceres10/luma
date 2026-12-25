@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../core/utils/currency_format.dart';
 import '../../../../core/widgets/dialogs/confirm_dialog.dart';
 import '../../../../core/widgets/inputs/month_filter_button.dart'
     show formatMonthLabel;
@@ -21,6 +20,7 @@ import '../widgets/closed_month_balances_step.dart';
 import '../widgets/closed_month_review_step.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
+import '../widgets/remainder_hint.dart';
 
 /// Wizard to justify a closed month for an account that was never loaded in
 /// it (no opening balance and no movements). Reached from Statistics.
@@ -447,22 +447,10 @@ class _AccountJustifyMonthScreenState extends State<AccountJustifyMonthScreen> {
           existingTransactions: _transactions.allTransactions,
           helperText: remainder == null
               ? null
-              : Text(
-                  !_uncontrolledExpensesEnabled &&
-                          remainder.abs() >= kRemainderEpsilon
-                      ? 'Los gastos no controlados están desactivados. '
-                          'Cargá movimientos para justificar toda la diferencia.'
-                      : remainder.abs() < kRemainderEpsilon
-                          ? 'Ya justificaste toda la diferencia.'
-                          : 'Todavía falta justificar '
-                              '${remainder > 0 ? '+' : ''}'
-                              '${formatCurrency(remainder, currency)}.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: remainder.abs() < kRemainderEpsilon
-                        ? AppColors.authAccent
-                        : AppColors.authTextSecondary,
-                  ),
+              : RemainderHint(
+                  remainder: remainder,
+                  currency: currency,
+                  uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
                 ),
         );
       default:
