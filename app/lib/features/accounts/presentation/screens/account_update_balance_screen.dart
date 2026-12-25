@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/app_clock.dart';
+import '../../../../core/utils/currency_format.dart';
 import '../../../../core/utils/month_range.dart';
 import '../../../../core/widgets/dialogs/confirm_dialog.dart';
 import '../../../../core/widgets/buttons/primary_button.dart';
@@ -230,6 +231,43 @@ class _AccountUpdateBalanceScreenState
     }
   }
 
+  /// Dates the balance as up to date without changing its amount, for when
+  /// there were no movements since the last update.
+  Future<void> _markBalanceUpToDate() async {
+    final account = widget.account;
+    if (account == null || _isSaving) return;
+
+    final balanceLabel = formatCurrency(
+      account.balance,
+      widget.accountViewModel.primaryCurrency,
+    );
+    final confirmed = await showConfirmDialog(
+      context,
+      message: 'Confirmás que no hubo movimientos desde la última '
+          'actualización. El saldo de ${account.name} seguirá en '
+          '$balanceLabel y quedará actualizado a hoy. ¿Querés continuar?',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isSaving = true);
+    final marked = await widget.accountViewModel.markBalanceUpdatedAt(
+      accountId: account.id,
+      at: nowLocal(),
+    );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (!marked) {
+      _showFloatingSnackBar(
+        widget.accountViewModel.errorMessage ??
+            'No se pudo actualizar la fecha del saldo.',
+      );
+      return;
+    }
+    _newBalanceController.clear();
+    widget.onDone();
+  }
+
   void _showFloatingSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -431,6 +469,8 @@ class _AccountUpdateBalanceScreenState
 
     if (isFirstStep) {
       final diff = _difference;
+      final keepsAmount = (diff == null || diff == 0) &&
+          !_movementsController.isNotEmpty;
       return Column(
         children: [
           SizedBox(width: double.infinity, child: nextButton),
@@ -444,6 +484,19 @@ class _AccountUpdateBalanceScreenState
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 disabledAlpha: 0.4,
                 onPressed: _isSaving ? null : _saveAndUpdateBalance,
+              ),
+            ),
+          ],
+          if (keepsAmount) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: SecondaryButton(
+                label: 'No hubo movimientos desde la última actualización',
+                labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                disabledAlpha: 0.4,
+                onPressed: _isSaving ? null : _markBalanceUpToDate,
               ),
             ),
           ],
