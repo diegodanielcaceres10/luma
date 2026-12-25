@@ -17,6 +17,7 @@ import '../view_models/account_view_model.dart';
 import '../widgets/justify_cards.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
+import '../widgets/step_badge.dart';
 
 /// Lets the user justify part (or all) of an account's uncontrolled
 /// (undeclared) balance for the current month by loading the real
@@ -344,24 +345,7 @@ class _AccountJustifyUncontrolledScreenState
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.authCardBorder.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.authCardBorder,
-              ),
-            ),
-            child: Text(
-              'Paso ${_currentStep + 1} de 2',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.authTextSecondary,
-              ),
-            ),
-          ),
+          StepBadge(step: _currentStep + 1, total: 2),
         ],
       ),
     );

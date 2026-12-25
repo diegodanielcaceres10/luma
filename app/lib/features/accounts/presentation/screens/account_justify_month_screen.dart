@@ -21,6 +21,7 @@ import '../widgets/closed_month_review_step.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
 import '../widgets/remainder_hint.dart';
+import '../widgets/step_badge.dart';
 
 /// Wizard to justify a closed month for an account that was never loaded in
 /// it (no opening balance and no movements). Reached from Statistics.
@@ -522,22 +523,7 @@ class _AccountJustifyMonthScreenState extends State<AccountJustifyMonthScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.authCardBorder.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.authCardBorder),
-            ),
-            child: Text(
-              'Paso ${_currentStep + 1} de ${_lastStep + 1}',
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.authTextSecondary,
-              ),
-            ),
-          ),
+          StepBadge(step: _currentStep + 1, total: _lastStep + 1),
         ],
       ),
     );
