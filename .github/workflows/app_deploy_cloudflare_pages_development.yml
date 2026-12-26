@@ -84,7 +84,7 @@ jobs:
         run: flutter build web --release --dart-define-from-file=.env
 
       # The branch is fixed: any branch other than the project's production
-      # branch (main) is published as a preview at development.luma.pages.dev,
+      # branch (main) is published as a preview at development.luma-e16.pages.dev,
       # so this job can never overwrite production.
       - name: Deploy preview to Cloudflare Pages
         uses: cloudflare/wrangler-action@v4

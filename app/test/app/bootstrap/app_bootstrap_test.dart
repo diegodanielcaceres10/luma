@@ -33,13 +33,7 @@ void main() {
   });
 
   VersionCheckResult versionResult(VersionCheckStatus status) {
-    return VersionCheckResult(
-      status: status,
-      message: 'update message',
-      installedVersion: '4.1.0',
-      currentVersion: '4.1.0',
-      minVersion: '4.1.0',
-    );
+    return VersionCheckResult(status: status);
   }
 
   Widget bootstrap() {
@@ -87,7 +81,8 @@ void main() {
   testWidgets(
       'shows the app after the splash finishes, with the pending update '
       'message', (tester) async {
-    version = versionResult(VersionCheckStatus.outdatedButUsable);
+    final result = versionResult(VersionCheckStatus.outdatedButUsable);
+    version = result;
     await tester.pumpWidget(bootstrap());
 
     backendRuns.single.complete();
@@ -101,13 +96,14 @@ void main() {
     finishSplash();
     await settle(tester);
 
-    expect(find.text('app:update message'), findsOneWidget);
+    expect(find.text('app:${result.message}'), findsOneWidget);
   });
 
   testWidgets(
       'shows the blocked screen and never builds the app when the result is '
       'blocked', (tester) async {
-    version = versionResult(VersionCheckStatus.blocked);
+    final result = versionResult(VersionCheckStatus.blocked);
+    version = result;
     await tester.pumpWidget(bootstrap());
 
     backendRuns.single.complete();
@@ -115,7 +111,7 @@ void main() {
     finishSplash();
     await settle(tester);
 
-    expect(find.text('blocked:update message'), findsOneWidget);
+    expect(find.text('blocked:${result.message}'), findsOneWidget);
     expect(appBuilds, 0);
   });
 

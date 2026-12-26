@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../buttons/text_action_button.dart';
+import '../buttons/primary_button.dart';
+import '../buttons/secondary_button.dart';
 
 /// Asks the user to confirm before continuing, e.g. before saving a record.
 ///
@@ -41,15 +42,26 @@ Future<bool> showConfirmDialog(
         ),
       ),
       actions: [
-        TextActionButton(
-          label: cancelLabel,
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-        ),
-        TextActionButton(
-          label: confirmLabel,
-          color: AppColors.authAccent,
-          fontWeight: FontWeight.w700,
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+        Row(
+          children: [
+            Expanded(
+              child: SecondaryButton(
+                label: cancelLabel,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: PrimaryButton(
+                label: confirmLabel,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+              ),
+            ),
+          ],
         ),
       ],
     ),

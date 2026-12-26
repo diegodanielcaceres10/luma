@@ -39,18 +39,6 @@ export function localDateTime(
   };
 }
 
-export function parseNotifyHour(value: string | undefined): number {
-  if (value === undefined) return 9;
-  if (!/^\d{1,2}$/.test(value.trim())) {
-    throw new Error(`NOTIFY_HOUR must be an integer between 0 and 23: "${value}"`);
-  }
-  const hour = Number(value);
-  if (hour > 23) {
-    throw new Error(`NOTIFY_HOUR must be an integer between 0 and 23: "${value}"`);
-  }
-  return hour;
-}
-
 export function shouldRun(
   hour: number,
   notifyHour: number,

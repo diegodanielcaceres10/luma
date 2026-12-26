@@ -19,6 +19,8 @@ import '../widgets/balance_comparison_card.dart';
 import '../widgets/movements_summary_card.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
+import '../widgets/remainder_hint.dart';
+import '../widgets/step_badge.dart';
 
 class AccountUpdateBalanceScreen extends StatefulWidget {
   final Account? account;
@@ -229,6 +231,43 @@ class _AccountUpdateBalanceScreenState
     }
   }
 
+  /// Dates the balance as up to date without changing its amount, for when
+  /// there were no movements since the last update.
+  Future<void> _markBalanceUpToDate() async {
+    final account = widget.account;
+    if (account == null || _isSaving) return;
+
+    final balanceLabel = formatCurrency(
+      account.balance,
+      widget.accountViewModel.primaryCurrency,
+    );
+    final confirmed = await showConfirmDialog(
+      context,
+      message: 'Confirmás que no hubo movimientos desde la última '
+          'actualización. El saldo de ${account.name} seguirá en '
+          '$balanceLabel y quedará actualizado a hoy. ¿Querés continuar?',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isSaving = true);
+    final marked = await widget.accountViewModel.markBalanceUpdatedAt(
+      accountId: account.id,
+      at: nowLocal(),
+    );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (!marked) {
+      _showFloatingSnackBar(
+        widget.accountViewModel.errorMessage ??
+            'No se pudo actualizar la fecha del saldo.',
+      );
+      return;
+    }
+    _newBalanceController.clear();
+    widget.onDone();
+  }
+
   void _showFloatingSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -298,22 +337,10 @@ class _AccountUpdateBalanceScreenState
           existingTransactions: widget.transactionViewModel.allTransactions,
           helperText: remainder == null
               ? null
-              : Text(
-                  !_uncontrolledExpensesEnabled &&
-                          remainder.abs() >= kRemainderEpsilon
-                      ? 'Los gastos no controlados están desactivados. '
-                          'Cargá movimientos para justificar toda la diferencia.'
-                      : remainder == 0
-                          ? 'Ya justificaste toda la diferencia.'
-                          : 'Todavía falta justificar '
-                              '${remainder > 0 ? '+' : ''}'
-                              '${formatCurrency(remainder, currency)}.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: remainder == 0
-                        ? AppColors.authAccent
-                        : AppColors.authTextSecondary,
-                  ),
+              : RemainderHint(
+                  remainder: remainder,
+                  currency: currency,
+                  uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
                 ),
         );
       case 2:
@@ -408,24 +435,7 @@ class _AccountUpdateBalanceScreenState
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.authCardBorder.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.authCardBorder,
-              ),
-            ),
-            child: Text(
-              'Paso ${_currentStep + 1} de 3',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.authTextSecondary,
-              ),
-            ),
-          ),
+          StepBadge(step: _currentStep + 1, total: 3),
         ],
       ),
     );
@@ -459,6 +469,8 @@ class _AccountUpdateBalanceScreenState
 
     if (isFirstStep) {
       final diff = _difference;
+      final keepsAmount = (diff == null || diff == 0) &&
+          !_movementsController.isNotEmpty;
       return Column(
         children: [
           SizedBox(width: double.infinity, child: nextButton),
@@ -472,6 +484,19 @@ class _AccountUpdateBalanceScreenState
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 disabledAlpha: 0.4,
                 onPressed: _isSaving ? null : _saveAndUpdateBalance,
+              ),
+            ),
+          ],
+          if (keepsAmount) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: SecondaryButton(
+                label: 'No hubo movimientos desde la última actualización',
+                labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                disabledAlpha: 0.4,
+                onPressed: _isSaving ? null : _markBalanceUpToDate,
               ),
             ),
           ],
