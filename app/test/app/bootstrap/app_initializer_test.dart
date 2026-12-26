@@ -7,13 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   VersionCheckResult versionResult(VersionCheckStatus status) {
-    return VersionCheckResult(
-      status: status,
-      message: 'message for $status',
-      installedVersion: '4.1.0',
-      currentVersion: '4.1.0',
-      minVersion: '4.1.0',
-    );
+    return VersionCheckResult(status: status);
   }
 
   AppInitializer initializer({

@@ -14,14 +14,9 @@ import '../../../../core/widgets/layout/luma_logo.dart';
 /// there is nothing to do here except wait for an admin to enable a new
 /// version.
 class UpdateRequiredScreen extends StatelessWidget {
-  final String? message;
+  final String message;
 
-  const UpdateRequiredScreen({super.key, this.message});
-
-  static const _defaultMessage =
-      'Esta versión de la app ya no está disponible.\n'
-      'Comunicate con el administrador para conseguir la versión '
-      'actualizada.';
+  const UpdateRequiredScreen({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +132,7 @@ class UpdateRequiredScreen extends StatelessWidget {
                                     ),
                                   ),
                                   child: Text(
-                                    message ?? _defaultMessage,
+                                    message,
                                     style: AppTextStyles.authSubtitle.copyWith(
                                       fontSize: 14,
                                       height: 1.45,
