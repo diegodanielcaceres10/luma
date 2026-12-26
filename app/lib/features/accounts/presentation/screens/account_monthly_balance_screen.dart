@@ -18,6 +18,8 @@ import '../widgets/balance_comparison_card.dart';
 import '../widgets/opening_summary_card.dart';
 import '../widgets/pending_movement_persistence.dart';
 import '../widgets/pending_movements_section.dart';
+import '../widgets/remainder_hint.dart';
+import '../widgets/step_badge.dart';
 
 /// Wizard to start a new month for one account that has no opening balance
 /// yet. Reached from the Dashboard's per-account notice.
@@ -561,22 +563,10 @@ class _AccountMonthlyBalanceScreenState
           existingTransactions: widget.transactionViewModel.allTransactions,
           helperText: remainder == null
               ? null
-              : Text(
-                  !_uncontrolledExpensesEnabled &&
-                          remainder.abs() >= kRemainderEpsilon
-                      ? 'Los gastos no controlados están desactivados. '
-                          'Cargá movimientos para justificar toda la diferencia.'
-                      : remainder == 0
-                          ? 'Ya justificaste toda la diferencia.'
-                          : 'Todavía falta justificar '
-                              '${remainder > 0 ? '+' : ''}'
-                              '${formatCurrency(remainder, currency)}.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: remainder == 0
-                        ? AppColors.authAccent
-                        : AppColors.authTextSecondary,
-                  ),
+              : RemainderHint(
+                  remainder: remainder,
+                  currency: currency,
+                  uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
                 ),
         );
       default:
@@ -682,24 +672,7 @@ class _AccountMonthlyBalanceScreenState
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.authCardBorder.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.authCardBorder,
-              ),
-            ),
-            child: Text(
-              'Paso ${_currentStep + 1} de ${_lastStep + 1}',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.authTextSecondary,
-              ),
-            ),
-          ),
+          StepBadge(step: _currentStep + 1, total: _lastStep + 1),
         ],
       ),
     );
