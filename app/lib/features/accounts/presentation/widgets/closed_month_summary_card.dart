@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/currency_format.dart';
+import 'justification_summary.dart';
 import 'pending_movement_persistence.dart';
 
 /// Last step of the closed-month justification: the balances typed, what the
@@ -17,6 +18,9 @@ class ClosedMonthSummaryCard extends StatelessWidget {
   /// Month in lowercase, as it reads inside a sentence.
   final String monthLabel;
 
+  /// When false, the difference can't be saved until movements cover it.
+  final bool uncontrolledExpensesEnabled;
+
   const ClosedMonthSummaryCard({
     super.key,
     required this.openingBalance,
@@ -26,6 +30,7 @@ class ClosedMonthSummaryCard extends StatelessWidget {
     required this.remainder,
     required this.currency,
     required this.monthLabel,
+    required this.uncontrolledExpensesEnabled,
   });
 
   @override
@@ -34,24 +39,27 @@ class ClosedMonthSummaryCard extends StatelessWidget {
     final IconData icon;
     final String title;
     final String message;
+    double? pending;
 
     if (remainder.abs() < kRemainderEpsilon) {
       tone = AppColors.authAccent;
       icon = Icons.check_rounded;
       title = 'Todo justificado';
       message = 'No va a quedar saldo sin declarar en $monthLabel.';
-    } else if (remainder > 0) {
-      tone = AppColors.authIncome;
-      icon = Icons.priority_high_rounded;
-      title = 'Justificación parcial';
-      message = 'Van a quedar ${formatCurrency(remainder, currency)} como '
-          'ingreso sin declarar de $monthLabel.';
     } else {
-      tone = AppColors.authExpense;
-      icon = Icons.priority_high_rounded;
-      title = 'Justificación parcial';
-      message = 'Van a quedar ${formatCurrency(remainder.abs(), currency)} '
-          'como gasto sin declarar de $monthLabel.';
+      final kind = remainder > 0 ? 'ingreso' : 'gasto';
+      tone = remainder > 0 ? AppColors.authIncome : AppColors.authExpense;
+      pending = remainder;
+      if (uncontrolledExpensesEnabled) {
+        icon = Icons.priority_high_rounded;
+        title = 'Diferencia sin justificar';
+        message = 'Puedes guardar. Quedará como $kind sin declarar de '
+            '$monthLabel.';
+      } else {
+        icon = Icons.lock_outline_rounded;
+        title = 'Falta justificar';
+        message = blockedRemainderMessage(kind);
+      }
     }
 
     return Container(
@@ -82,45 +90,13 @@ class ClosedMonthSummaryCard extends StatelessWidget {
             value: formatCurrency(movementsTotal, currency),
           ),
           const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: tone.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: tone.withValues(alpha: 0.4)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: tone, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: tone,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        message,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: AppColors.authTextSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          UnjustifiedPanel(
+            tone: tone,
+            icon: icon,
+            title: title,
+            message: message,
+            currency: currency,
+            amount: pending,
           ),
         ],
       ),

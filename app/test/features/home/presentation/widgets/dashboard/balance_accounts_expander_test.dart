@@ -25,6 +25,7 @@ void main() {
   Future<void> pumpExpanded(
     WidgetTester tester, {
     Set<String> pending = const {},
+    Map<String, int> staleDays = const {},
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -35,6 +36,7 @@ void main() {
               currency: 'USD',
               onOpenAccount: opened.add,
               pendingAccountIds: pending,
+              staleDaysByAccountId: staleDays,
               onCompletePendingBalance: completed.add,
             ),
           ),
@@ -76,6 +78,18 @@ void main() {
     await tester.pump();
 
     expect(opened, ['a1']);
+  });
+
+  testWidgets('tells under the name how long an account is outdated',
+      (tester) async {
+    await pumpExpanded(tester, staleDays: {'a1': 6});
+
+    final note = find.text('Sin actualizar hace 6 días');
+    expect(note, findsOneWidget);
+    expect(
+      tester.getTopLeft(note).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text('Cuenta 1')).dy),
+    );
   });
 
   group('with a missing opening balance', () {

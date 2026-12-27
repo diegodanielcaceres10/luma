@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/utils/currency_format.dart';
 import '../../../../accounts/data/models/account.dart';
+import 'stale_accounts_alert.dart';
 
 /// Expandable part of the [DashboardBalanceCard]: a chevron at the bottom of the
 /// card that, when tapped, shows each account's balance; tapping an account
@@ -13,6 +14,9 @@ class BalanceAccountsExpander extends StatefulWidget {
   final Set<String> pendingAccountIds;
   final ValueChanged<String> onCompletePendingBalance;
 
+  /// Days without a balance update of each outdated account.
+  final Map<String, int> staleDaysByAccountId;
+
   const BalanceAccountsExpander({
     super.key,
     required this.accounts,
@@ -20,6 +24,7 @@ class BalanceAccountsExpander extends StatefulWidget {
     required this.onOpenAccount,
     required this.pendingAccountIds,
     required this.onCompletePendingBalance,
+    this.staleDaysByAccountId = const {},
   });
 
   @override
@@ -121,6 +126,7 @@ class _BalanceAccountsExpanderState extends State<BalanceAccountsExpander> {
             account: account,
             currency: widget.currency,
             isPending: widget.pendingAccountIds.contains(account.id),
+            staleDays: widget.staleDaysByAccountId[account.id],
             onOpen: () => widget.onOpenAccount(account.id),
             onCompletePendingBalance: () =>
                 widget.onCompletePendingBalance(account.id),
@@ -145,6 +151,7 @@ class _AccountBalanceRow extends StatelessWidget {
   final Account account;
   final String currency;
   final bool isPending;
+  final int? staleDays;
   final VoidCallback onOpen;
   final VoidCallback onCompletePendingBalance;
 
@@ -152,6 +159,7 @@ class _AccountBalanceRow extends StatelessWidget {
     required this.account,
     required this.currency,
     required this.isPending,
+    required this.staleDays,
     required this.onOpen,
     required this.onCompletePendingBalance,
   });
@@ -195,7 +203,15 @@ class _AccountBalanceRow extends StatelessWidget {
       children: [
         const _AccountIcon(),
         const SizedBox(width: 10),
-        Expanded(child: _name(maxLines: 1)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _name(maxLines: 1),
+              if (staleDays != null) _staleNote(),
+            ],
+          ),
+        ),
         if (isPending) ...[
           const SizedBox(width: 8),
           _warning(),
@@ -225,6 +241,7 @@ class _AccountBalanceRow extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: _balance(),
               ),
+              if (staleDays != null) _staleNote(),
             ],
           ),
         ),
@@ -247,6 +264,16 @@ class _AccountBalanceRow extends StatelessWidget {
         color: Colors.white,
         fontWeight: FontWeight.w600,
         fontSize: 13,
+      ),
+    );
+  }
+
+  Widget _staleNote() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        'Sin actualizar hace $staleDays días',
+        style: const TextStyle(color: kStaleAccountColor, fontSize: 11.5),
       ),
     );
   }

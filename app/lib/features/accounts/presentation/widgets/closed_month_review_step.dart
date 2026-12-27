@@ -18,6 +18,9 @@ class ClosedMonthReviewStep extends StatelessWidget {
   /// Month in lowercase, as it reads inside a sentence.
   final String monthLabel;
 
+  /// When false, the month can't be saved with a pending amount.
+  final bool uncontrolledExpensesEnabled;
+
   const ClosedMonthReviewStep({
     super.key,
     required this.movements,
@@ -28,6 +31,7 @@ class ClosedMonthReviewStep extends StatelessWidget {
     required this.remainder,
     required this.currency,
     required this.monthLabel,
+    required this.uncontrolledExpensesEnabled,
   });
 
   @override
@@ -68,6 +72,7 @@ class ClosedMonthReviewStep extends StatelessWidget {
             remainder: remainder,
             currency: currency,
             monthLabel: monthLabel,
+            uncontrolledExpensesEnabled: uncontrolledExpensesEnabled,
           ),
       ],
     );

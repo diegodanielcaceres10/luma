@@ -368,6 +368,7 @@ class _AccountUpdateBalanceScreenState
               total: _pendingMovementsTotal,
               remainder: _unjustifiedRemainder,
               currency: currency,
+              uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
             ),
           ],
         );

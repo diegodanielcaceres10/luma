@@ -10,6 +10,7 @@ void main() {
     double? difference = 60,
     double? remainder = 0,
     double movementsTotal = 60,
+    bool uncontrolledEnabled = true,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -23,6 +24,7 @@ void main() {
             remainder: remainder,
             currency: 'USD',
             monthLabel: 'agosto 2026',
+            uncontrolledExpensesEnabled: uncontrolledEnabled,
           ),
         ),
       ),
@@ -42,11 +44,27 @@ void main() {
       (tester) async {
     await tester.pumpWidget(host(remainder: 20, movementsTotal: 40));
 
-    expect(find.text('Justificación parcial'), findsOneWidget);
+    expect(find.text('Diferencia sin justificar'), findsOneWidget);
+    expect(find.text('+${formatCurrency(20, 'USD')}'), findsOneWidget);
     expect(
       find.text(
-        'Van a quedar ${formatCurrency(20, 'USD')} como ingreso sin declarar '
-        'de agosto 2026.',
+        'Puedes guardar. Quedará como ingreso sin declarar de agosto 2026.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('blocks a partial justification when it can not be saved',
+      (tester) async {
+    await tester.pumpWidget(
+      host(remainder: -20, uncontrolledEnabled: false),
+    );
+
+    expect(find.text('Falta justificar'), findsOneWidget);
+    expect(
+      find.text(
+        'Para guardar, hay que cubrir este importe con gastos. '
+        'Los gastos no controlados están desactivados.',
       ),
       findsOneWidget,
     );
