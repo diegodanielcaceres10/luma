@@ -3,6 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/currency_format.dart';
 
+/// Message for a pending amount that must be covered with movements before
+/// saving. [kind] is either 'ingreso' or 'gasto'.
+String blockedRemainderMessage(String kind) =>
+    'Para guardar, hay que cubrir este importe con ${kind}s. '
+    'Los gastos no controlados están desactivados.';
+
 /// Compact line with the amount covered by the loaded movements. It stays
 /// quiet on purpose so that [UnjustifiedPanel] below it stands out.
 class MovementsTotalRow extends StatelessWidget {

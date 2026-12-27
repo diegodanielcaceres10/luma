@@ -464,6 +464,7 @@ class _AccountJustifyMonthScreenState extends State<AccountJustifyMonthScreen> {
           remainder: _unjustifiedRemainder,
           currency: currency,
           monthLabel: _monthInSentence,
+          uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
         );
     }
   }
