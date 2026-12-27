@@ -1,4 +1,4 @@
-name: Web PR Check
+name: Web PR Test
 
 on:
   pull_request:

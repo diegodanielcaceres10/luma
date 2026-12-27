@@ -1,4 +1,4 @@
-name: App Tests
+name: App PR Test
 
 on:
   pull_request:

@@ -1,4 +1,4 @@
-name: App Check version
+name: App PR Check Version
 
 on:
   pull_request:
