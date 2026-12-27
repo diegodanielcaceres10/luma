@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/currency_format.dart';
+import 'justification_summary.dart';
 import 'pending_movement_persistence.dart';
 
 class OpeningSummaryCard extends StatelessWidget {
@@ -14,6 +15,9 @@ class OpeningSummaryCard extends StatelessWidget {
   final String openingMonthLabel;
   final String previousMonthLabel;
 
+  /// When false, the difference can't be saved until movements cover it.
+  final bool uncontrolledExpensesEnabled;
+
   const OpeningSummaryCard({
     super.key,
     required this.previousBalance,
@@ -24,6 +28,7 @@ class OpeningSummaryCard extends StatelessWidget {
     required this.currency,
     required this.openingMonthLabel,
     required this.previousMonthLabel,
+    required this.uncontrolledExpensesEnabled,
   });
 
   @override
@@ -32,6 +37,7 @@ class OpeningSummaryCard extends StatelessWidget {
     final IconData icon;
     final String title;
     final String message;
+    double? pending;
 
     if (remainder.abs() < kRemainderEpsilon) {
       tone = AppColors.authAccent;
@@ -39,20 +45,20 @@ class OpeningSummaryCard extends StatelessWidget {
       title = 'Coincide con la diferencia';
       message = 'No hace falta ningún ajuste. Se registra el saldo inicial '
           'de $openingMonthLabel.';
-    } else if (remainder > 0) {
-      tone = AppColors.authIncome;
-      icon = Icons.priority_high_rounded;
-      title = 'Diferencia sin justificar';
-      message = 'Se sumarán ${formatCurrency(remainder, currency)} como '
-          'ingreso no controlado de $previousMonthLabel, sin registrar un '
-          'movimiento.';
     } else {
-      tone = AppColors.authExpense;
-      icon = Icons.priority_high_rounded;
-      title = 'Diferencia sin justificar';
-      message = 'Se sumarán ${formatCurrency(remainder.abs(), currency)} como '
-          'gasto no controlado de $previousMonthLabel, sin registrar un '
-          'movimiento.';
+      final kind = remainder > 0 ? 'ingreso' : 'gasto';
+      tone = remainder > 0 ? AppColors.authIncome : AppColors.authExpense;
+      pending = remainder;
+      if (uncontrolledExpensesEnabled) {
+        icon = Icons.priority_high_rounded;
+        title = 'Diferencia sin justificar';
+        message = 'Puedes guardar. Se sumará como $kind no controlado de '
+            '$previousMonthLabel, sin registrar un movimiento.';
+      } else {
+        icon = Icons.lock_outline_rounded;
+        title = 'Falta justificar';
+        message = blockedRemainderMessage(kind);
+      }
     }
 
     return Container(
@@ -83,45 +89,13 @@ class OpeningSummaryCard extends StatelessWidget {
             value: formatCurrency(movementsTotal, currency),
           ),
           const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: tone.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: tone.withValues(alpha: 0.4)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: tone, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: tone,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        message,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: AppColors.authTextSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          UnjustifiedPanel(
+            tone: tone,
+            icon: icon,
+            title: title,
+            message: message,
+            currency: currency,
+            amount: pending,
           ),
         ],
       ),

@@ -605,6 +605,7 @@ class _AccountMonthlyBalanceScreenState
                 currency: currency,
                 openingMonthLabel: _monthLabel,
                 previousMonthLabel: _previousMonthLabel,
+                uncontrolledExpensesEnabled: _uncontrolledExpensesEnabled,
               ),
           ],
         );
