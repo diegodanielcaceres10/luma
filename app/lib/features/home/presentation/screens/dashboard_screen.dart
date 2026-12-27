@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/app_clock.dart';
 import '../../../accounts/data/models/account.dart';
 import '../../../accounts/presentation/view_models/account_view_model.dart';
 import '../../../accounts/presentation/view_models/monthly_balance_view_model.dart';
+import '../../../accounts/presentation/view_models/stale_accounts.dart';
 import '../../../auth/presentation/view_models/auth_view_model.dart';
 import '../../../categories/presentation/view_models/category_view_model.dart';
 import '../../../invoices/presentation/view_models/invoice_view_model.dart';
@@ -256,6 +258,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ? monthlyBalanceViewModel.pendingAccounts(activeAccounts)
         : const <Account>[];
 
+    // An account missing its opening balance already has its own warning.
+    final staleDaysByAccountId = staleAccountDays(
+      activeAccounts.where((account) => !pendingAccounts.contains(account)),
+      now: nowLocal(),
+    );
+
     final pendingInvoicesTotal = widget.invoiceViewModel
         .pendingAmountForCurrentMonth(widget.serviceViewModel.activeServices);
     final pendingInvoicesCount =
@@ -284,6 +292,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 pendingAccountIds: {
                   for (final account in pendingAccounts) account.id,
                 },
+                staleDaysByAccountId: staleDaysByAccountId,
                 onCompletePendingBalance: widget.onOpenMonthlyBalance,
                 onOpenAccount: widget.onOpenAccount,
                 accounts: activeAccounts,

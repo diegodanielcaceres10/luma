@@ -4,6 +4,7 @@ import '../../../../../app/theme/app_colors.dart';
 import '../../../../../core/utils/currency_format.dart';
 import '../../../../accounts/data/models/account.dart';
 import 'balance_accounts_expander.dart';
+import 'stale_accounts_alert.dart';
 
 class DashboardBalanceCard extends StatelessWidget {
   final bool isLoading;
@@ -20,6 +21,9 @@ class DashboardBalanceCard extends StatelessWidget {
   final Set<String> pendingAccountIds;
   final ValueChanged<String> onCompletePendingBalance;
   final ValueChanged<String> onOpenAccount;
+
+  /// Days without a balance update of each outdated account.
+  final Map<String, int> staleDaysByAccountId;
 
   /// Active accounts, for the breakdown that expands in the card.
   final List<Account> accounts;
@@ -40,6 +44,7 @@ class DashboardBalanceCard extends StatelessWidget {
     required this.accounts,
     required this.onCompletePendingBalance,
     this.pendingAccountIds = const {},
+    this.staleDaysByAccountId = const {},
     this.pendingInvoicesTotal = 0,
     this.pendingInvoicesCount = 0,
     this.isLoadingPendingInvoices = false,
@@ -300,14 +305,29 @@ class DashboardBalanceCard extends StatelessWidget {
                       ),
                     ],
                   ],
-                  if (pendingAccountIds.isNotEmpty) ...[
+                  if (pendingAccountIds.isNotEmpty ||
+                      staleDaysByAccountId.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     const Divider(color: Colors.white24, height: 1),
                     const SizedBox(height: 14),
-                    _PendingBalancesAlert(count: pendingAccountIds.length),
+                    if (pendingAccountIds.isNotEmpty)
+                      _PendingBalancesAlert(count: pendingAccountIds.length),
+                    if (staleDaysByAccountId.isNotEmpty) ...[
+                      if (pendingAccountIds.isNotEmpty)
+                        const SizedBox(height: 8),
+                      StaleAccountsAlert(
+                        daysByName: {
+                          for (final account in accounts)
+                            if (staleDaysByAccountId[account.id]
+                                case final days?)
+                              account.name: days,
+                        },
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 8),
                   BalanceAccountsExpander(
+                    staleDaysByAccountId: staleDaysByAccountId,
                     accounts: accounts,
                     currency: currency,
                     onOpenAccount: onOpenAccount,
