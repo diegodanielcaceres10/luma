@@ -8,6 +8,13 @@ on:
       - "app/pubspec.yaml"
       - "app/**"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: app-pr-check-version-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-version:
     runs-on: ubuntu-latest

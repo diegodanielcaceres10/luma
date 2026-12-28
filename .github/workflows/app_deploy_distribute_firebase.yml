@@ -9,6 +9,13 @@ on:
       - ".github/workflows/app_deploy_distribute_firebase.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: app-firebase-distribution
+  cancel-in-progress: false
+
 jobs:
   check-version:
     runs-on: ubuntu-latest
