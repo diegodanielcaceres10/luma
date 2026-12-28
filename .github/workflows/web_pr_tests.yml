@@ -14,11 +14,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: web-pr-check-${{ github.ref }}
+  group: web-pr-test-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
+  test:
     name: Lint, test and build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
